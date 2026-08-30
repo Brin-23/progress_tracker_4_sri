@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project progress · Team tracker</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
+    body { font-size: 16px; background: linear-gradient(135deg, #eef3fc 0%, #f6f9ff 45%, #eef6f1 100%); background-attachment: fixed; padding: 2rem 1.5rem; color: #1e293b; }
+    .container { max-width: 1600px; margin: 0 auto; }
+    .header-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+    h1 { font-weight: 600; font-size: 2.1rem; display: flex; align-items: center; gap: .6rem; color: #0b2b4a; }
+    h1 i { color: #2563eb; }
+    .admin-toggle, .filter-bar, .footer-note, .table-wrapper { background: rgba(255,255,255,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.6); }
+    .admin-toggle { padding: .3rem 1.2rem .3rem .8rem; border-radius: 40px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.02); }
+    .admin-toggle label { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #1e3a6b; cursor: pointer; }
+    .admin-toggle input { width: 18px; height: 18px; accent-color: #1f6f3b; cursor: pointer; }
+    .admin-badge, .team-badge, .mentor-tag, .chip-green, .chip-red { border-radius: 40px; font-weight: 600; }
+    .admin-badge { background: #1e3a6b; color: white; font-size: .88rem; padding: .15rem .9rem; }
+    .filter-bar { border-radius: 32px; padding: 1rem 1.8rem; margin: 1rem 0 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.5rem; box-shadow: 0 8px 30px -12px rgba(20,50,90,.12); }
+    .search-box { flex: 1 1 200px; display: flex; align-items: center; background: #f0f5fe; border-radius: 40px; padding: .1rem .1rem .1rem 1rem; }
+    .search-box i, .text-muted { color: #5d7396; }
+    .search-box input { border: none; background: transparent; padding: .5rem .8rem; width: 100%; font-size: 1.05rem; outline: none; }
+    .filter-buttons { display: flex; flex-wrap: wrap; gap: .3rem; }
+    button { cursor: pointer; }
+    .filter-buttons button, .add-week-section button, .delete-week-section button { border: none; padding: .3rem 1.2rem; border-radius: 40px; font-weight: 600; font-size: .95rem; display: flex; align-items: center; gap: 6px; }
+    .filter-buttons button { background: #f1f5f9; color: #1e3a6b; border: 1px solid transparent; }
+    .filter-buttons button.active { background: #1e3a6b; color: white; border-color: #1e3a6b; }
+    #exportPdfBtn { background: #1f6f3b; color: white; }
+    .week-filter-section, .add-week-section, .delete-week-section { display: flex; align-items: center; gap: .5rem; border-radius: 60px; }
+    .week-filter-section { background: rgba(37,99,235,.08); padding: .3rem .9rem .3rem 1rem; border: 1px solid rgba(37,99,235,.18); }
+    .add-week-section { background: #f0f5fe; padding: .1rem .1rem .1rem 1rem; }
+    .delete-week-section { background: #fdf0f0; padding: .1rem .1rem .1rem 1rem; }
+    .week-filter-section label, .add-week-section label, .delete-week-section label { font-weight: 600; color: #1e3a6b; font-size: .95rem; white-space: nowrap; }
+    .delete-week-section label { color: #8f2f3b; }
+    select, .add-week-section input { padding: .3rem .8rem; border: 1px solid #bcc9db; border-radius: 30px; font-weight: 600; font-size: .95rem; background: white; color: #1e3a6b; }
+    .add-week-section input { width: 60px; text-align: center; }
+    .add-week-section button { background: #1e3a6b; color: white; }
+    .delete-week-section button { background: #8f2f3b; color: white; }
+    .table-wrapper { overflow-x: auto; border-radius: 24px; box-shadow: 0 14px 40px -14px rgba(20,50,90,.16); padding: .3rem .1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .97rem; min-width: 1000px; }
+    th { background: rgba(37,99,235,.07); color: #0b2b4a; font-weight: 700; font-size: .93rem; letter-spacing: .02em; text-transform: uppercase; padding: .9rem .3rem; border-bottom: 2px solid #d4e0f0; text-align: center; white-space: nowrap; }
+    td { padding: .5rem .2rem; border-bottom: 1px solid #e6edf6; vertical-align: middle; text-align: center; }
+    tbody tr:hover { background: #f2f7ff; box-shadow: inset 3px 0 0 #2563eb; }
+    .week-th-inner, .week-radio-group { display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .delete-week-icon { color: #b33c3c; cursor: pointer; opacity: .55; }
+    tr.filter-row th { background: #fbfdff; padding: .4rem .3rem; }
+    .col-filter-input { width: 100%; min-width: 70px; border: 1px solid #d4e0f0; border-radius: 20px; padding: .3rem .6rem; font-size: .9rem; outline: none; text-align: center; color: #1e3a6b; }
+    .team-badge { background: #dce5f2; padding: .15rem .9rem; color: #1e3a6b; display: inline-block; }
+    .mentor-tag { background: #eaeef6; padding: .1rem .8rem; font-size: .88rem; color: #2c3e66; white-space: nowrap; }
+    .members-col-header, .members-cell { min-width: 220px; }
+    .members-cell { text-align: left; padding: .6rem .5rem; }
+    .member-badge-list { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+    .member-badge { display: flex; align-items: baseline; gap: 8px; background: #f0f5fe; border: 1px solid #dbe6f7; border-radius: 14px; padding: .28rem .7rem; width: 100%; }
+    .member-badge-roll { font-weight: 700; font-size: .88rem; color: #2563eb; white-space: nowrap; }
+    .member-badge-name { font-size: .92rem; color: #1e3a6b; word-break: break-word; line-height: 1.25; }
+    .week-toggle { display: inline-flex; align-items: center; gap: 3px; background: #f1f5f9; padding: .2rem .6rem; border-radius: 30px; font-size: .88rem; border: 1px solid transparent; }
+    .admin-able { cursor: pointer; }
+    .submitted-true { background: #d4edda !important; border-color: #8ec99e !important; color: #1f8b4c; }
+    .submitted-false { background: #f8e1e1 !important; border-color: #f5bebe !important; color: #b33c3c; }
+    .footer-note { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1.2rem 2rem; justify-content: space-between; padding: 1rem 2rem; border-radius: 50px; align-items: center; }
+    .status-chip { display: flex; align-items: center; gap: 8px; }
+    .chip-green, .chip-red { padding: .2rem 1.2rem; font-size: .95rem; }
+    .chip-green { background: #d4edda; color: #1a5a2e; }
+    .chip-red { background: #f8d7da; color: #8f2f3b; }
+    .missing-list { font-weight: 500; color: #1e3a6b; font-size: 1.05rem; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(11,43,74,.45); z-index: 999; align-items: center; justify-content: center; padding: 1.5rem; }
+    .modal-overlay.open { display: flex; }
+    .modal-box { background: white; border-radius: 20px; max-width: 900px; width: 100%; max-height: 82vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px -10px rgba(0,0,0,.3); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 1.6rem; border-bottom: 1px solid #e6edf6; }
+    .modal-header h2 { font-size: 1.3rem; color: #0b2b4a; }
+    .modal-close { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; color: #1e3a6b; }
+    .modal-body { padding: 1.2rem 1.6rem; overflow-y: auto; }
+    .team-summary-card { padding: .9rem 0; border-bottom: 1px solid #eef2f8; }
+    .team-summary-header, .team-summary-weeks { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+    .team-summary-weeks { gap: .4rem; margin-top: .6rem; }
+    .summary-week-chip { padding: .25rem .8rem; border-radius: 30px; font-size: .88rem; font-weight: 600; }
+    .summary-full { background: #d4edda; color: #1a5a2e; }
+    .summary-none { background: #f8d7da; color: #8f2f3b; }
+    .no-results-row td { padding: 1.5rem; color: #5d7396; font-style: italic; }
+    @media (max-width: 700px) { body { padding: 1rem .75rem; } h1 { font-size: 1.6rem; } .filter-bar { flex-direction: column; align-items: stretch; padding: 1rem; } .week-filter-section, .add-week-section, .delete-week-section { justify-content: center; } }
+    @media print { body { background: white; padding: 0; } .filter-bar, .footer-note, .modal-overlay { display: none !important; } .table-wrapper { background: white; box-shadow: none; border: 1px solid #d4e0f0; } tr.filter-row { display: none; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header-bar">
+    <h1><i class="fas fa-people-group"></i> Project progress · PR1</h1>
+    <div class="admin-toggle">
+      <label><i class="fas fa-user-shield"></i> Admin <input type="checkbox" id="adminCheckbox"></label>
+      <span class="admin-badge" id="adminBadge">view only</span>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div class="search-box">
+      <i class="fas fa-search"></i>
+      <input type="text" id="searchInput" placeholder="Search team, guide, member ...">
+    </div>
+    <div class="filter-buttons">
+      <button id="filterAll" class="active"><i class="fas fa-list"></i> All</button>
+      <button id="filterSubmitted"><i class="fas fa-check-circle"></i> Submitted</button>
+      <button id="filterUnsubmitted"><i class="fas fa-circle-xmark"></i> Unsubmitted</button>
+      <button id="showUnsubmittedDetail"><i class="fas fa-flag"></i> Unsubmitted details</button>
+      <button id="teamSummaryBtn"><i class="fas fa-chart-simple"></i> Team summary</button>
+      <button id="exportPdfBtn"><i class="fas fa-file-pdf"></i> Export PDF</button>
+      <button id="seedDataBtn" style="background:#6c757d;color:white;"><i class="fas fa-database"></i> Seed Data</button>
+    </div>
+    <div class="week-filter-section">
+      <label><i class="fas fa-calendar-days"></i> Week</label>
+      <select id="weekFilterSelect">
+        <option value="all">All weeks</option>
+      </select>
+    </div>
+    <div class="add-week-section">
+      <label><i class="fas fa-calendar-plus"></i> Week</label>
+      <input type="number" id="weekInput" value="10" min="1" max="20">
+      <button id="addWeekBtn"><i class="fas fa-plus"></i> Add</button>
+    </div>
+    <div class="delete-week-section">
+      <label><i class="fas fa-calendar-minus"></i> Week</label>
+      <select id="deleteWeekSelect"></select>
+      <button id="deleteWeekBtn"><i class="fas fa-trash"></i> Delete</button>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <div id="loadingIndicator" style="display:none; padding: 1rem; text-align: center;">
+      <div class="loading-spinner"></div> Loading data...
+    </div>
+    <table id="progressTable">
+      <thead id="tableHead">
+        <tr><th>Team</th><th>Guide</th><th>Members</th></tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- weekly summary table -->
+  <div class="table-wrapper" style="margin-top: 1.5rem;">
+    <div style="padding: 1rem 1.2rem 0.3rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+      <div style="font-weight: 600; color: #0b2b4a; display:flex; align-items:center; gap:0.5rem;">
+        <i class="fas fa-calendar-week" style="color:#2563eb;"></i> Weekly summary
+        <span class="text-muted" style="font-weight:500; font-size:0.78rem;" id="weekSummarySubtitle"></span>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th style="text-align:left; padding-left:1rem;">Week</th><th>Teams submitted</th><th>Teams pending</th><th style="text-align:left;">Pending teams</th></tr></thead>
+      <tbody id="weekSummaryBody"></tbody>
+    </table>
+  </div>
+
+  <div class="footer-note" id="pendingSummary">
+    <div class="status-chip"><i class="fas fa-circle-check" style="color:#1f8b4c;"></i> <span class="chip-green">Submitted</span> <span id="submittedCount">0</span></div>
+    <div class="status-chip"><i class="fas fa-circle-xmark" style="color:#b33c3c;"></i> <span class="chip-red">Missing</span> <span id="missingCount">0</span></div>
+    <div id="missingTeamsList" class="missing-list"><i class="fas fa-clipboard-list"></i> Pending: —</div>
+  </div>
+</div>
+
+<!-- team-wise summary modal -->
+<div class="modal-overlay" id="summaryModalOverlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2><i class="fas fa-chart-simple"></i> Team-wise weekly summary</h2>
+      <button class="modal-close" id="closeSummaryModal"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="summaryModalBody"></div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // API Configuration - Auto-detect environment
+    const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'http://localhost:3001/api'
+      : '/api'; // Use relative path for Vercel
+
+    console.log('API Base URL:', API_BASE);
+
+    // Global state
+    let teamsData = [];
+    let weekNumbers = [];
+    let isAdmin = false;
+    let currentFilter = 'all';
+    let columnFilters = { team: '', guide: '', members: '' };
+    let weekFilter = 'all';
+    let isSaving = false;
+
+    function groupByTeam(data) {
+      const map = new Map();
+      data.forEach(s => {
+        const key = s.team;
+        if (!map.has(key)) {
+          map.set(key, { team: key, guide: s.guide, members: [], weeks: {} });
+        }
+        const entry = map.get(key);
+        entry.members.push({ roll: s.roll, name: s.name });
+        Object.keys(s.weeks || {}).forEach(w => {
+          const week = Number(w);
+          if (!(week in entry.weeks)) entry.weeks[week] = true;
+          if (s.weeks[week] !== true) entry.weeks[week] = false;
+        });
+      });
+      return Array.from(map.values());
+    }
+
+    let teamRows = [];
+
+    function getAllWeeks() {
+      const set = new Set(weekNumbers);
+      teamsData.forEach(s => Object.keys(s.weeks || {}).forEach(w => set.add(Number(w))));
+      return Array.from(set).sort((a,b)=>a-b);
+    }
+
+    function refreshTeamRows() {
+      teamRows = groupByTeam(teamsData);
+    }
+
+    // API Calls
+    async function fetchData() {
+      try {
+        document.getElementById('loadingIndicator').style.display = 'block';
+        const response = await fetch(`${API_BASE}/data`);
+        if (!response.ok) throw new Error('Failed to fetch data');
+        const data = await response.json();
+        teamsData = data.teamsData || [];
+        weekNumbers = data.weekNumbers || [];
+        refreshTeamRows();
+        render();
+        return true;
+      } catch (error) {
+        console.error('Error fetching data:', error);
+        alert('Failed to load data from server. Please make sure the server is running.');
+        return false;
+      } finally {
+        document.getElementById('loadingIndicator').style.display = 'none';
+      }
+    }
+
+    async function toggleTeamWeekAPI(teamId, week) {
+      if (!isAdmin || isSaving) return;
+      isSaving = true;
+      const changedStudents = teamsData.filter(student => student.team === teamId);
+      const previousValues = changedStudents.map(student => ({ student, value: student.weeks && student.weeks[week] }));
+      changedStudents.forEach(student => {
+        if (!student.weeks) student.weeks = {};
+        student.weeks[week] = !previousValues.every(item => item.value === true);
+      });
+      render();
+      try {
+        const response = await fetch(`${API_BASE}/teams/toggle`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ teamId, week })
+        });
+        if (!response.ok) throw new Error('Failed to toggle team status');
+        const result = await response.json();
+        if (result.success) {
+          showSaveStatus('Changes saved successfully');
+        }
+      } catch (error) {
+        console.error('Error toggling team status:', error);
+        previousValues.forEach(item => {
+          if (item.value === undefined) delete item.student.weeks[week];
+          else item.student.weeks[week] = item.value;
+        });
+        refreshTeamRows();
+        render();
+        alert('Failed to update team status. Please try again.');
+      } finally {
+        isSaving = false;
+        render();
+      }
+    }
+
+    async function addWeekAPI(week) {
+      if (isSaving) return;
+      isSaving = true;
+      try {
+        const response = await fetch(`${API_BASE}/weeks/add`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ week })
+        });
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Failed to add week');
+        }
+        const result = await response.json();
+        if (result.success) {
+          await fetchData();
+          showSaveStatus('Week added successfully');
+        }
+      } catch (error) {
+        console.error('Error adding week:', error);
+        alert(error.message || 'Failed to add week. Please try again.');
+      } finally {
+        isSaving = false;
+      }
+    }
+
+    async function deleteWeekAPI(week) {
+      if (!confirm(`Delete Week ${week} for all teams? This cannot be undone.`)) return;
+      if (isSaving) return;
+      isSaving = true;
+      try {
+        const response = await fetch(`${API_BASE}/weeks/${week}`, {
+          method: 'DELETE'
+        });
+        if (!response.ok) throw new Error('Failed to delete week');
+        const result = await response.json();
+        if (result.success) {
+          if (String(weekFilter) === String(week)) weekFilter = 'all';
+          await fetchData();
+          showSaveStatus('Week deleted successfully');
+        }
+      } catch (error) {
+        console.error('Error deleting week:', error);
+        alert('Failed to delete week. Please try again.');
+      } finally {
+        isSaving = false;
+      }
+    }
+
+    async function seedData() {
+      if (!confirm('This will add initial data. Continue?')) return;
+      try {
+        const response = await fetch(`${API_BASE}/seed`, {
+          method: 'POST'
+        });
+        const result = await response.json();
+        if (result.success) {
+          alert('Data seeded successfully!');
+          await fetchData();
+        } else {
+          alert('Error: ' + (result.error || 'Unknown error'));
+        }
+      } catch (error) {
+        alert('Failed to seed data: ' + error.message);
+      }
+    }
+
+    function showSaveStatus(message) {
+      const statusDiv = document.createElement('div');
+      statusDiv.className = 'save-status';
+      statusDiv.textContent = message;
+      statusDiv.style.cssText = `
+        position: fixed; bottom: 20px; right: 20px; z-index: 1000;
+        background: #d4edda; color: #1a5a2e; padding: 0.5rem 1.5rem;
+        border-radius: 30px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      `;
+      document.body.appendChild(statusDiv);
+      setTimeout(() => statusDiv.remove(), 3000);
+    }
+
+    // Render function (same as before)
+    function render() {
+      const activeElement = document.activeElement;
+      const activeInput = activeElement && activeElement.id;
+      const activeSelectionStart = activeElement && activeElement.selectionStart;
+      const activeSelectionEnd = activeElement && activeElement.selectionEnd;
+      const thead = document.getElementById('tableHead');
+      const tbody = document.getElementById('tableBody');
+      const allWeeks = getAllWeeks();
+      refreshTeamRows();
+
+      const weeksToShow = weekFilter === 'all' ? allWeeks : allWeeks.filter(w => String(w) === String(weekFilter));
+
+      let headerHtml = `<tr><th>Team</th><th>Guide</th><th>Members</th>`;
+      weeksToShow.forEach(w => {
+        headerHtml += `<th><div class="week-th-inner">Week ${w} <i class="fas fa-trash delete-week-icon" data-week="${w}" title="Delete week ${w}"></i></div></th>`;
+      });
+      headerHtml += `</tr>`;
+      headerHtml += `<tr class="filter-row">`;
+      headerHtml += `<th><input type="text" class="col-filter-input" id="colFilterTeam" placeholder="Team" value="${columnFilters.team}"></th>`;
+      headerHtml += `<th><input type="text" class="col-filter-input" id="colFilterGuide" placeholder="Guide" value="${columnFilters.guide}"></th>`;
+      headerHtml += `<th><input type="text" class="col-filter-input" id="colFilterMembers" placeholder="Member" value="${columnFilters.members}"></th>`;
+      weeksToShow.forEach(() => { headerHtml += `<th></th>`; });
+      headerHtml += `</tr>`;
+      thead.innerHTML = headerHtml;
+
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
+      let bodyHtml = '';
+      let visibleCount = 0;
+
+      teamRows.forEach((team) => {
+        const teamId = team.team;
+        const guide = team.guide;
+        const members = team.members;
+        const weeks = team.weeks;
+        const memberNames = members.map(m => m.name).join(', ');
+        const memberRolls = members.map(m => m.roll).join(', ');
+
+        const searchable = `${teamId} ${guide} ${memberNames} ${memberRolls}`.toLowerCase();
+        if (searchTerm && !searchable.includes(searchTerm)) return;
+        if (columnFilters.team && !String(teamId).toLowerCase().includes(columnFilters.team.toLowerCase())) return;
+        if (columnFilters.guide && !String(guide).toLowerCase().includes(columnFilters.guide.toLowerCase())) return;
+        if (columnFilters.members && !memberNames.toLowerCase().includes(columnFilters.members.toLowerCase())) return;
+
+        let allSubmitted = true;
+        let anySubmitted = false;
+        weeksToShow.forEach(w => {
+          if (weeks[w] === true) anySubmitted = true;
+          else allSubmitted = false;
+        });
+        if (currentFilter === 'submitted' && !anySubmitted) return;
+        if (currentFilter === 'unsubmitted' && allSubmitted) return;
+
+        visibleCount++;
+        bodyHtml += `<tr>`;
+        bodyHtml += `<td><span class="team-badge">${teamId}</span></td>`;
+        bodyHtml += `<td><span class="mentor-tag">${guide}</span></td>`;
+
+        let memberBadgeSource = members;
+        if (weekFilter !== 'all' && currentFilter === 'unsubmitted') {
+          const w = Number(weekFilter);
+          memberBadgeSource = members.filter(m => {
+            const s = teamsData.find(t => t.team === teamId && t.roll === m.roll);
+            return s && s.weeks[w] !== true;
+          });
+          if (memberBadgeSource.length === 0) memberBadgeSource = members;
+        }
+        const membersCellHtml = memberBadgeSource.map(m =>
+          `<span class="member-badge"><span class="member-badge-roll">${m.roll}</span><span class="member-badge-name">${m.name}</span></span>`
+        ).join('');
+        bodyHtml += `<td class="members-cell"><div class="member-badge-list">${membersCellHtml}</div></td>`;
+
+        weeksToShow.forEach(w => {
+          const isChecked = weeks[w] === true;
+          const adminClass = isAdmin ? 'admin-able' : '';
+          const clickAttr = isAdmin && !isSaving ? `onclick="toggleTeamWeekAPI(${teamId}, ${w})"` : '';
+          bodyHtml += `<td><div class="week-radio-group">`;
+          bodyHtml += `<span class="week-toggle ${isChecked ? 'submitted-true' : 'submitted-false'} ${adminClass}" ${clickAttr} title="${isAdmin ? 'Click to toggle team' : ''}">`;
+          bodyHtml += `<i class="fas ${isChecked ? 'fa-check-circle' : 'fa-circle-xmark'}"></i>`;
+          bodyHtml += `</span>`;
+          bodyHtml += `</div></td>`;
+        });
+        bodyHtml += `</tr>`;
+      });
+
+      if (visibleCount === 0) {
+        bodyHtml = `<tr class="no-results-row"><td colspan="${3 + weeksToShow.length}"><i class="fas fa-circle-info"></i> No matching teams.</td></tr>`;
+      }
+      tbody.innerHTML = bodyHtml;
+
+      document.querySelectorAll('.delete-week-icon').forEach(icon => {
+        icon.addEventListener('click', function() {
+          const w = parseInt(this.dataset.week);
+          deleteWeekAPI(w);
+        });
+      });
+
+      const colMap = { colFilterTeam: 'team', colFilterGuide: 'guide', colFilterMembers: 'members' };
+      Object.keys(colMap).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', function() {
+            columnFilters[colMap[id]] = this.value;
+            render();
+          });
+        }
+      });
+
+      updateSummary(allWeeks);
+      updateWeekSummaryTable(allWeeks);
+      updateAdminBadge();
+      updateDeleteWeekSelect(allWeeks);
+      updateWeekFilterSelect(allWeeks);
+
+      if (activeInput) {
+        const restoredInput = document.getElementById(activeInput);
+        if (restoredInput) {
+          restoredInput.focus();
+          if (typeof activeSelectionStart === 'number') {
+            restoredInput.setSelectionRange(activeSelectionStart, activeSelectionEnd);
+          }
+        }
+      }
+    }
+
+    // Expose toggleTeamWeekAPI globally
+    window.toggleTeamWeekAPI = toggleTeamWeekAPI;
+
+    // Other helper functions (updateSummary, updateWeekSummaryTable, etc.)
+    function updateWeekSummaryTable(allWeeks) {
+      const tbody = document.getElementById('weekSummaryBody');
+      const subtitle = document.getElementById('weekSummarySubtitle');
+      if (!tbody) return;
+      const teamsMap = {};
+      teamRows.forEach(t => { teamsMap[t.team] = t; });
+      const teamIds = Object.keys(teamsMap).map(Number).sort((a,b)=>a-b);
+      const totalTeams = teamIds.length;
+      if (subtitle) subtitle.textContent = totalTeams ? `— ${totalTeams} teams tracked` : '';
+      if (allWeeks.length === 0 || totalTeams === 0) {
+        tbody.innerHTML = `<tr class="no-results-row"><td colspan="4"><i class="fas fa-circle-info"></i> No weeks yet.</td></tr>`;
+        return;
+      }
+      let totalFullTeamWeeks = 0, totalPendingTeamWeeks = 0;
+      let html = '';
+      allWeeks.forEach(w => {
+        let fullCount = 0;
+        const pendingTeams = [];
+        teamIds.forEach(tid => {
+          const team = teamsMap[tid];
+          const isSubmitted = team.weeks[w] === true;
+          if (isSubmitted) fullCount++;
+          else pendingTeams.push({ id: tid, names: team.members.map(m => m.name) });
+        });
+        const pendingCount = totalTeams - fullCount;
+        totalFullTeamWeeks += fullCount;
+        totalPendingTeamWeeks += pendingCount;
+        const pct = totalTeams ? Math.round((fullCount / totalTeams) * 100) : 0;
+        const barColor = pct === 100 ? '#2ecc71' : pct === 0 ? '#e05a5a' : '#f4a83c';
+        let teamsHtml;
+        if (pendingTeams.length === 0) {
+          teamsHtml = `<span class="text-muted"><i class="fas fa-check-circle" style="color:#1f8b4c;"></i> All teams submitted</span>`;
+        } else {
+          teamsHtml = pendingTeams.map(t =>
+            `<span class="team-badge" title="Missing: ${t.names.join(', ')}" style="margin:2px; background:#f8d7da; color:#8f2f3b; cursor:help;">Team ${t.id}</span>`
+          ).join(' ');
+        }
+        html += `<tr><td style="text-align:left; padding-left:1rem; font-weight:600;">Week ${w}</td>`;
+        html += `<td><div style="display:flex; flex-direction:column; align-items:center; gap:5px;"><span class="chip-green" style="padding:0.15rem 0.9rem;">${fullCount} / ${totalTeams}</span><div style="width:74px; height:5px; background:#eef2f8; border-radius:10px; overflow:hidden;"><div style="width:${pct}%; height:100%; background:${barColor}; transition: width 0.2s;"></div></div></div></td>`;
+        html += `<td><span class="chip-red" style="padding:0.15rem 0.9rem;">${pendingCount}</span></td>`;
+        html += `<td style="text-align:left;">${teamsHtml}</td></tr>`;
+      });
+      html += `<tr style="border-top: 2px solid #d4e0f0; font-weight:700;">`;
+      html += `<td style="text-align:left; padding-left:1rem;">Total <span class="text-muted" style="font-weight:500; font-size:0.72rem;">(team-weeks)</span></td>`;
+      html += `<td><span class="chip-green" style="padding:0.15rem 0.9rem;">${totalFullTeamWeeks}</span></td>`;
+      html += `<td><span class="chip-red" style="padding:0.15rem 0.9rem;">${totalPendingTeamWeeks}</span></td>`;
+      html += `<td class="text-muted" style="text-align:left; font-weight:500; font-size:0.78rem;">Out of ${totalTeams} teams × ${allWeeks.length} weeks = ${totalTeams * allWeeks.length} team-weeks</td></tr>`;
+      tbody.innerHTML = html;
+    }
+
+    function updateSummary(allWeeks) {
+      const submittedCountSpan = document.getElementById('submittedCount');
+      const missingCountSpan = document.getElementById('missingCount');
+      const missingListDiv = document.getElementById('missingTeamsList');
+      const weeksForSummary = weekFilter === 'all' ? allWeeks : allWeeks.filter(w => String(w) === String(weekFilter));
+      let totalSubmissions = 0;
+      let pendingDetails = [];
+      weeksForSummary.forEach(week => {
+        let submitted = 0;
+        let missingTeamIds = new Set();
+        teamRows.forEach(t => {
+          if (t.weeks[week] === true) submitted++;
+          else missingTeamIds.add(t.team);
+        });
+        totalSubmissions += submitted;
+        if (missingTeamIds.size > 0) {
+          pendingDetails.push(`W${week}: team(s) ${Array.from(missingTeamIds).sort((a,b)=>a-b).join(', ')}`);
+        }
+      });
+      const totalPossible = teamRows.length * weeksForSummary.length;
+      submittedCountSpan.textContent = totalSubmissions;
+      missingCountSpan.textContent = totalPossible - totalSubmissions;
+      if (pendingDetails.length === 0) {
+        missingListDiv.innerHTML = `<i class="fas fa-check-circle" style="color:#1f8b4c;"></i> All teams submitted for all weeks`;
+      } else {
+        missingListDiv.innerHTML = `<i class="fas fa-clipboard-list"></i> ${pendingDetails.join('; ')}`;
+      }
+    }
+
+    function updateAdminBadge() {
+      const badge = document.getElementById('adminBadge');
+      if (isAdmin) { badge.textContent = 'admin ✦'; badge.style.background = '#1f6f3b'; }
+      else { badge.textContent = 'view only'; badge.style.background = '#1e3a6b'; }
+    }
+
+    function updateDeleteWeekSelect(allWeeks) {
+      const select = document.getElementById('deleteWeekSelect');
+      const prevValue = select.value;
+      select.innerHTML = allWeeks.map(w => `<option value="${w}">Week ${w}</option>`).join('');
+      if (allWeeks.includes(Number(prevValue))) select.value = prevValue;
+    }
+
+    function updateWeekFilterSelect(allWeeks) {
+      const select = document.getElementById('weekFilterSelect');
+      if (!select) return;
+      const prevValue = select.value || 'all';
+      let html = `<option value="all">All weeks</option>`;
+      html += allWeeks.map(w => `<option value="${w}">Week ${w}</option>`).join('');
+      select.innerHTML = html;
+      if (prevValue === 'all' || allWeeks.map(String).includes(prevValue)) {
+        select.value = prevValue;
+      } else {
+        select.value = 'all';
+        weekFilter = 'all';
+      }
+    }
+
+    function buildTeamSummaryHtml() {
+      const allWeeks = getAllWeeks();
+      if (teamRows.length === 0 || allWeeks.length === 0) {
+        return `<p class="text-muted">No data available.</p>`;
+      }
+      let html = '';
+      teamRows.forEach(team => {
+        html += `<div class="team-summary-card">`;
+        html += `<div class="team-summary-header"><span class="team-badge">Team ${team.team}</span> <span class="mentor-tag">${team.guide}</span></div>`;
+        html += `<div class="team-summary-weeks">`;
+        allWeeks.forEach(w => {
+          const submitted = team.weeks[w] === true;
+          let cls, icon, title;
+          if (submitted) {
+            cls = 'summary-full'; icon = 'fa-check-circle';
+            title = `Week ${w}: all members submitted`;
+          } else {
+            cls = 'summary-none'; icon = 'fa-circle-xmark';
+            const names = team.members.filter(m => {
+              const s = teamsData.find(t => t.team === team.team && t.name === m.name);
+              return s && s.weeks[w] !== true;
+            }).map(m => m.name);
+            title = `Week ${w}: pending — ${names.join(', ')}`;
+          }
+          html += `<span class="summary-week-chip ${cls}" title="${title}"><i class="fas ${icon}"></i> W${w}</span>`;
+        });
+        html += `</div></div>`;
+      });
+      return html;
+    }
+
+    function openTeamSummary() {
+      document.getElementById('summaryModalBody').innerHTML = buildTeamSummaryHtml();
+      document.getElementById('summaryModalOverlay').classList.add('open');
+    }
+
+    function closeTeamSummary() {
+      document.getElementById('summaryModalOverlay').classList.remove('open');
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-buttons button').forEach(b => b.classList.remove('active'));
+      if (filter === 'all') document.getElementById('filterAll').classList.add('active');
+      else if (filter === 'submitted') document.getElementById('filterSubmitted').classList.add('active');
+      else if (filter === 'unsubmitted') document.getElementById('filterUnsubmitted').classList.add('active');
+      render();
+    }
+
+    function showUnsubmittedDetail() {
+      setFilter('unsubmitted');
+      document.querySelector('.table-wrapper').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function exportFilteredPdf() {
+      const statusLabel = currentFilter === 'all' ? 'All statuses' : currentFilter === 'submitted' ? 'Submitted' : 'Unsubmitted';
+      const weekLabel = weekFilter === 'all' ? 'All weeks' : `Week ${weekFilter}`;
+      document.title = `Project progress - ${statusLabel} - ${weekLabel}`;
+      window.print();
+    }
+
+    // Initialize
+    window.addEventListener('DOMContentLoaded', async function() {
+      await fetchData();
+
+      document.getElementById('adminCheckbox').addEventListener('change', function() {
+        isAdmin = this.checked;
+        render();
+      });
+
+      let searchRenderTimer;
+      document.getElementById('searchInput').addEventListener('input', function() {
+        clearTimeout(searchRenderTimer);
+        searchRenderTimer = setTimeout(render, 100);
+      });
+
+      document.getElementById('filterAll').addEventListener('click', () => setFilter('all'));
+      document.getElementById('filterSubmitted').addEventListener('click', () => setFilter('submitted'));
+      document.getElementById('filterUnsubmitted').addEventListener('click', () => setFilter('unsubmitted'));
+      document.getElementById('showUnsubmittedDetail').addEventListener('click', showUnsubmittedDetail);
+      document.getElementById('exportPdfBtn').addEventListener('click', exportFilteredPdf);
+
+      document.getElementById('weekFilterSelect').addEventListener('change', function() {
+        weekFilter = this.value;
+        render();
+      });
+
+      document.getElementById('addWeekBtn').addEventListener('click', function() {
+        const input = document.getElementById('weekInput');
+        let val = parseInt(input.value);
+        if (isNaN(val) || val < 1) { alert('Enter a valid week number (≥1)'); return; }
+        if (weekNumbers.includes(val)) { alert(`Week ${val} already exists.`); return; }
+        addWeekAPI(val);
+        input.value = val + 1;
+      });
+
+      document.getElementById('weekInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') document.getElementById('addWeekBtn').click();
+      });
+
+      document.getElementById('deleteWeekBtn').addEventListener('click', function() {
+        const select = document.getElementById('deleteWeekSelect');
+        if (!select.value) { alert('No week available to delete.'); return; }
+        deleteWeekAPI(parseInt(select.value));
+      });
+
+      document.getElementById('teamSummaryBtn').addEventListener('click', openTeamSummary);
+      document.getElementById('closeSummaryModal').addEventListener('click', closeTeamSummary);
+      document.getElementById('summaryModalOverlay').addEventListener('click', function(e) {
+        if (e.target === this) closeTeamSummary();
+      });
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeTeamSummary();
+      });
+
+      document.getElementById('seedDataBtn').addEventListener('click', seedData);
+
+      render();
+    });
+  })();
+</script>
+</body>
+</html>
