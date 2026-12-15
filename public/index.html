@@ -127,6 +127,12 @@
     .add-row label { display: grid; gap: .2rem; font-size: .82rem; font-weight: 600; color: #1e3a6b; }
     .add-row input, .add-row select { padding: .4rem .7rem; border: 1px solid #bcc9db; border-radius: 12px; font-size: .95rem; }
     .hint { color: #5d7396; font-size: .85rem; }
+    .help-box { margin-top: 2rem; background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.6); border-radius: 22px; padding: 1rem 1.4rem; }
+    .help-box summary { cursor: pointer; font-weight: 700; color: #0b2b4a; font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; }
+    .help-box summary i { color: #2563eb; }
+    .help-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.2rem; margin-top: 1rem; }
+    .help-grid h4 { color: #1e3a6b; margin-bottom: .4rem; display: flex; align-items: center; gap: .4rem; }
+    .help-grid ul { padding-left: 1.1rem; display: grid; gap: .35rem; font-size: .92rem; color: #2c3e66; line-height: 1.4; }
     .home-title { font-size: 1.4rem; font-weight: 700; color: #0b2b4a; margin: 1.5rem 0 .3rem; }
     .class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem; }
     .class-card { text-align: left; background: rgba(255,255,255,.8); border: 1px solid rgba(255,255,255,.7); border-radius: 22px; padding: 1.4rem 1.5rem; box-shadow: 0 10px 30px -14px rgba(20,50,90,.2); display: grid; gap: .4rem; color: #0b2b4a; transition: transform .12s, box-shadow .12s; }
@@ -440,6 +446,46 @@
       box.innerHTML = `<div class="home-title">Choose a class</div>
         <div class="hint">Pick your class to see its project progress.</div>
         <div class="class-grid">${cards || '<p class="hint">No classes yet.' + (isAdmin() ? ' Use the Classes button to add one.' : ' An admin needs to add one.') + '</p>'}</div>`;
+
+      const helpHtml = `
+        <details class="help-box" open>
+          <summary><i class="fas fa-circle-question"></i> How to use this tracker</summary>
+          <div class="help-grid">
+            <div>
+              <h4><i class="fas fa-eye"></i> Everyone (no login)</h4>
+              <ul>
+                <li><b>Open a class</b> from the cards above; use <b>Home</b> or the class dropdown to switch.</li>
+                <li><b>Search box</b> finds a team, guide, member name or roll number.</li>
+                <li><b>Column filters</b> (row under the headings) narrow by team, guide or member.</li>
+                <li><b>All / Submitted / Unsubmitted</b> filter teams by status; <b>Week</b> limits everything to one week.</li>
+                <li><b>Unsubmitted details</b> jumps to teams with pending work; <b>Team summary</b> shows each team's weeks at a glance.</li>
+                <li><b>Export PDF</b> prints exactly what is on screen (filters included).</li>
+                <li>Green tick = every member of the team submitted; red cross = at least one is pending.</li>
+              </ul>
+            </div>
+            <div>
+              <h4><i class="fas fa-pen"></i> Class reps</h4>
+              <ul>
+                <li><b>Sign in</b> (top right) with the email and password your admin gave you. First time: use the temporary password, then set your own.</li>
+                <li>You can edit <b>only your own class</b>; the card shows "You can edit".</li>
+                <li><b>Click a week cell</b> to mark a team submitted or pending.</li>
+                <li><b>Add / Delete week</b> in the toolbar affects all teams in the class.</li>
+                <li><b>Pencil icons</b> edit a guide, a member's name or roll number; <b>+ Member</b> adds one; <b>Add team</b> creates a team.</li>
+                <li>Forgot your password? Ask the admin to reset it.</li>
+              </ul>
+            </div>
+            <div>
+              <h4><i class="fas fa-user-shield"></i> Admins</h4>
+              <ul>
+                <li><b>Users</b>: add a rep's college email, tick their class, set an expiry date. A 6-character temporary password is shown once; send it to them.</li>
+                <li>Use the <b>key icon</b> to reset a password and the <b>bin icon</b> to remove access instantly.</li>
+                <li><b>Classes</b>: add next year's classes, rename or delete them.</li>
+                <li>To hand over, make the next person an Admin, then remove yourself.</li>
+              </ul>
+            </div>
+          </div>
+        </details>`;
+      box.insertAdjacentHTML('beforeend', helpHtml);
       box.querySelectorAll('.class-card').forEach(b => b.onclick = () => switchClass(b.dataset.class));
     }
 
