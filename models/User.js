@@ -1,15 +1,20 @@
 const mongoose = require('mongoose');
 
-// An allowlisted account. Removing the document revokes access immediately,
-// because every API request re-checks it.
-//   admin  - everything, all classes
-//   rep    - can edit only the classes in classIds
-//   member - can sign in but cannot edit (promote to rep to give edit rights)
+// A registered account. Deleting the document (or letting it expire) revokes
+// access immediately, because every API request re-checks it.
+//   admin - everything, all classes, never expires
+//   rep   - can edit only the classes in classIds; expires on expiresAt
+// Viewing the tracker needs no account.
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  name: { type: String, default: '' },
-  role: { type: String, enum: ['admin', 'rep', 'member'], default: 'member' },
+  role: { type: String, enum: ['admin', 'rep'], default: 'rep' },
   classIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Class' }],
+  passwordHash: { type: String, required: true },
+  mustChangePassword: { type: Boolean, default: false },
+  failedLogins: { type: Number, default: 0 },
+  lockUntil: { type: Date },
+  // MongoDB deletes the document automatically shortly after this date (TTL index).
+  expiresAt: { type: Date, index: { expireAfterSeconds: 0 } },
   addedBy: { type: String, default: '' },
   lastLogin: { type: Date }
 }, { timestamps: true });

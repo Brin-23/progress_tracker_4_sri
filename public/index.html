@@ -236,7 +236,6 @@
   </div>
 </div>
 
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
   (function() {
     const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
@@ -250,7 +249,7 @@
     let currentClassId = null;
     let user = null;            // signed-in user or null
     let token = null;
-    let authConfig = { googleClientId: '' };
+    let authConfig = { needsSetup: false, allowedDomain: '' };
     let currentFilter = 'all';
     let columnFilters = { team: '', guide: '', members: '' };
     let weekFilter = 'all';
@@ -265,7 +264,7 @@
       return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
     const isAdmin = () => !!user && user.role === 'admin';
-    const canEdit = () => !!user && (user.role === 'admin' || (user.role === 'rep' && user.classIds.includes(currentClassId)));
+    const canEdit = () => !!user && !user.mustChangePassword && (user.role === 'admin' || (user.role === 'rep' && user.classIds.includes(currentClassId)));
     const currentClass = () => classes.find(c => c.id === currentClassId);
     const classLabel = c => c ? (c.year ? `${c.name} (${c.year})` : c.name) : '';
 
@@ -298,49 +297,68 @@
     function signOut() {
       setToken(null);
       user = null;
-      if (window.google && google.accounts) { try { google.accounts.id.disableAutoSelect(); } catch (e) {} }
       renderAuth();
       render();
     }
-    async function handleGoogleCredential(resp) {
-      const err = $('loginError');
-      if (err) err.textContent = '';
-      try {
-        const data = await api('/auth/google', { method: 'POST', body: { credential: resp.credential } });
-        setToken(data.token);
-        user = data.user;
-        renderAuth();
-        render();
-      } catch (e) {
-        if (err) err.textContent = e.message;
-        else alert(e.message);
-      }
+    function afterLogin(data) {
+      setToken(data.token);
+      user = data.user;
+      authConfig.needsSetup = false;
+      renderAuth();
+      render();
+      if (user.mustChangePassword) setTimeout(openPasswordModal, 0);
     }
-    function initGoogleButton() {
-      const holder = $('gsiButton');
-      if (!holder) return;
-      if (!authConfig.googleClientId) { holder.innerHTML = '<span class="login-error">Sign-in not configured</span>'; return; }
-      if (!(window.google && google.accounts && google.accounts.id)) { setTimeout(initGoogleButton, 300); return; }
-      const opts = { client_id: authConfig.googleClientId, callback: handleGoogleCredential };
-      if (authConfig.allowedDomain) opts.hd = authConfig.allowedDomain;
-      google.accounts.id.initialize(opts);
-      holder.innerHTML = '';
-      google.accounts.id.renderButton(holder, { theme: 'outline', size: 'medium', shape: 'pill', text: 'signin_with' });
+    function openLoginModal() {
+      openForm({
+        title: '<i class="fas fa-right-to-bracket"></i> Sign in <span class="hint">(class reps &amp; admins)</span>',
+        fields: [{ name: 'email', label: 'Email', type: 'email', placeholder: 'name@' + (authConfig.allowedDomain || 'psgtech.ac.in') }, { name: 'password', label: 'Password', type: 'password' }],
+        submitLabel: 'Sign in',
+        extraHtml: '<div class="hint">First time? Use the temporary password your admin sent you. Forgot it? Ask the admin to reset it.</div>',
+        onSubmit: async v => afterLogin(await api('/auth/login', { method: 'POST', body: v }))
+      });
+    }
+    function openSetupModal() {
+      openForm({
+        title: '<i class="fas fa-user-shield"></i> First-time setup: create the admin account',
+        fields: [{ name: 'email', label: 'Admin email', type: 'email', placeholder: 'name@' + (authConfig.allowedDomain || 'psgtech.ac.in') }, { name: 'password', label: 'Password (min 8 characters)', type: 'password' }, { name: 'password2', label: 'Repeat password', type: 'password' }],
+        submitLabel: 'Create admin',
+        onSubmit: async v => {
+          if (v.password !== v.password2) throw new Error('Passwords do not match');
+          afterLogin(await api('/auth/setup', { method: 'POST', body: { email: v.email, password: v.password } }));
+        }
+      });
+    }
+    function openPasswordModal() {
+      const forced = user && user.mustChangePassword;
+      openForm({
+        title: `<i class="fas fa-key"></i> ${forced ? 'Set your own password' : 'Change password'}`,
+        fields: [{ name: 'current', label: forced ? 'Temporary password (from your admin)' : 'Current password', type: 'password' }, { name: 'password', label: 'New password (min 8 characters)', type: 'password' }, { name: 'password2', label: 'Repeat new password', type: 'password' }],
+        submitLabel: 'Save password',
+        onSubmit: async v => {
+          if (v.password !== v.password2) throw new Error('Passwords do not match');
+          const r = await api('/auth/password', { method: 'POST', body: { current: v.current, password: v.password } });
+          user = r.user; renderAuth(); render(); showSaveStatus('Password updated');
+        }
+      });
     }
     function renderAuth() {
       const area = $('authArea');
       if (!user) {
-        area.innerHTML = `<span id="gsiButton"></span><span class="login-error" id="loginError"></span>`;
-        initGoogleButton();
+        area.innerHTML = authConfig.needsSetup
+          ? `<button class="btn" id="signInBtn"><i class="fas fa-user-shield"></i> Create admin account</button>`
+          : `<button class="btn" id="signInBtn"><i class="fas fa-right-to-bracket"></i> Sign in</button>`;
+        $('signInBtn').onclick = authConfig.needsSetup ? openSetupModal : openLoginModal;
       } else {
-        const roleLabel = user.role === 'rep' ? 'Class rep' : user.role === 'admin' ? 'Admin' : 'Member';
+        const roleLabel = user.role === 'admin' ? 'Admin' : 'Class rep';
         area.innerHTML = `
           ${isAdmin() ? `<button class="btn" id="usersBtn"><i class="fas fa-users-gear"></i> Users</button><button class="btn" id="classesBtn"><i class="fas fa-school"></i> Classes</button>` : ''}
-          <div class="user-chip"><span class="who" title="${esc(user.email)}">${esc(user.name || user.email)}</span>
+          <div class="user-chip"><span class="who" title="${esc(user.email)}">${esc(user.email)}</span>
             <span class="role-badge ${esc(user.role)}">${roleLabel}</span>
+            <button class="btn ${user.mustChangePassword ? '' : 'secondary'} small" id="passwordBtn"><i class="fas fa-key"></i> ${user.mustChangePassword ? 'Set password' : 'Password'}</button>
             <button class="btn secondary small" id="signOutBtn">Sign out</button></div>`;
         $('signOutBtn').onclick = signOut;
-        if ($('usersBtn')) $('usersBtn').onclick = openUsersModal;
+        $('passwordBtn').onclick = openPasswordModal;
+        if ($('usersBtn')) $('usersBtn').onclick = () => openUsersModal();
         if ($('classesBtn')) $('classesBtn').onclick = openClassesModal;
       }
       updateAccessLine();
@@ -349,7 +367,8 @@
       const el = $('accessLine');
       const cls = currentClass();
       let html = '';
-      if (!user) html = `<span class="hint"><i class="fas fa-eye"></i> View only. Sign in with your college account to edit (class reps &amp; admins only).</span>`;
+      if (!user) html = `<span class="hint"><i class="fas fa-eye"></i> View only. Class reps and admins can sign in to edit.</span>`;
+      else if (user.mustChangePassword) html = `<span class="login-error"><i class="fas fa-triangle-exclamation"></i> Set your own password to start editing.</span>`;
       else if (canEdit()) html = `<span class="admin-badge" style="background:#1f6f3b"><i class="fas fa-pen"></i> You can edit ${esc(cls ? cls.name : 'this class')}</span>`;
       else html = `<span class="hint"><i class="fas fa-eye"></i> You're signed in, but you're not a representative of ${esc(cls ? cls.name : 'this class')}, so it is view only.</span>`;
       el.innerHTML = html;
@@ -477,7 +496,7 @@
       form.onsubmit = async e => {
         e.preventDefault();
         const vals = {};
-        fields.forEach(f => { vals[f.name] = form.elements[f.name].value.trim(); });
+        fields.forEach(f => { const v = form.elements[f.name].value; vals[f.name] = f.type === 'password' ? v : v.trim(); });
         const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
         try { await onSubmit(vals, form); closeModal(); }
         catch (err) { $('formError').textContent = err.message; btn.disabled = false; }
@@ -546,57 +565,79 @@
     }
 
     // ---------- admin: users ----------
-    async function openUsersModal() {
+    async function openUsersModal(tempInfo) {
       const body = openModal('<i class="fas fa-users-gear"></i> Users & access', '<p class="hint">Loading…</p>');
       let users;
       try { users = await api('/users'); } catch (e) { body.innerHTML = `<p class="form-error">${esc(e.message)}</p>`; return; }
-      const classChecks = (u, prefix) => `<div class="class-checks">${classes.map(c =>
+      const classChecks = u => `<div class="class-checks">${classes.map(c =>
         `<label><input type="checkbox" data-class="${esc(c.id)}" ${u && u.classIds.includes(c.id) ? 'checked' : ''}> ${esc(classLabel(c))}</label>`).join('')}</div>`;
+      const inOneYear = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+      const tempBox = tempInfo ? `
+        <div style="background:#fff8e1;border:1px solid #f4d675;border-radius:14px;padding:.8rem 1rem;margin-bottom:1rem">
+          Temporary password for <b>${esc(tempInfo.email)}</b>:
+          <code style="font-size:1.4rem;font-weight:700;letter-spacing:.12em;margin:0 .5rem">${esc(tempInfo.tempPassword)}</code>
+          <div class="hint">Shown only once. Send it to them; they must set their own password at first sign-in.</div>
+        </div>` : '';
       body.innerHTML = `
+        ${tempBox}
         <div class="section-title">Add a user</div>
-        <div class="add-row" id="addUserRow">
+        <div class="add-row">
           <label>Email<input type="email" id="newUserEmail" placeholder="23i301@${esc(authConfig.allowedDomain || 'psgtech.ac.in')}" style="min-width:230px"></label>
-          <label>Role<select id="newUserRole"><option value="member">Member (view only)</option><option value="rep">Class rep</option><option value="admin">Admin</option></select></label>
-          <div id="newUserClassesWrap" class="hidden"><div style="font-size:.82rem;font-weight:600;color:#1e3a6b;margin-bottom:.2rem">Rep of</div>${classChecks(null)}</div>
+          <label>Role<select id="newUserRole"><option value="rep">Class rep</option><option value="admin">Admin</option></select></label>
+          <label id="newUserExpiryWrap">Account expires<input type="date" id="newUserExpiry" value="${inOneYear}"></label>
+          <div id="newUserClassesWrap"><div style="font-size:.82rem;font-weight:600;color:#1e3a6b;margin-bottom:.2rem">Rep of</div>${classChecks(null)}</div>
           <button class="btn" id="addUserBtn"><i class="fas fa-plus"></i> Add</button>
         </div>
         <div class="form-error" id="usersError"></div>
         <div class="section-title">Registered users (${users.length})</div>
         <div style="overflow-x:auto"><table class="admin-table">
-          <thead><tr><th>Email</th><th>Role</th><th>Rep of</th><th></th></tr></thead>
-          <tbody>${users.map(u => `
+          <thead><tr><th>Email</th><th>Role</th><th>Rep of</th><th>Expires</th><th></th></tr></thead>
+          <tbody>${users.map(u => {
+            const self = u.id === user.id;
+            return `
             <tr data-id="${esc(u.id)}">
-              <td>${esc(u.email)}${u.name ? `<div class="hint">${esc(u.name)}</div>` : ''}</td>
-              <td>${u.bootstrap ? '<span class="role-badge admin">Admin (permanent)</span>' : `<select data-role>${['member', 'rep', 'admin'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r === 'rep' ? 'Class rep' : r[0].toUpperCase() + r.slice(1)}</option>`).join('')}</select>`}</td>
-              <td>${u.role === 'rep' && !u.bootstrap ? classChecks(u) : '<span class="hint">—</span>'}</td>
-              <td>${u.bootstrap || u.id === user.id ? '' : '<button class="icon-btn del" data-remove title="Remove user (revokes access)"><i class="fas fa-trash"></i></button>'}</td>
-            </tr>`).join('')}</tbody></table></div>
-        <p class="hint" style="margin-top:.8rem">Removing a user blocks their very next request, even if they are still signed in.</p>`;
+              <td>${esc(u.email)}<div class="hint">${u.mustChangePassword ? 'temporary password not changed yet' : (u.lastLogin ? 'last login ' + esc(u.lastLogin.slice(0, 10)) : '')}</div></td>
+              <td><select data-role ${self ? 'disabled' : ''}><option value="rep" ${u.role === 'rep' ? 'selected' : ''}>Class rep</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select></td>
+              <td>${u.role === 'rep' ? classChecks(u) : '<span class="hint">all classes</span>'}</td>
+              <td>${u.role === 'rep' ? `<input type="date" data-expiry value="${esc((u.expiresAt || '').slice(0, 10))}">` : '<span class="hint">never</span>'}</td>
+              <td style="white-space:nowrap"><button class="icon-btn" data-reset title="Reset password (generates a new temporary one)"><i class="fas fa-key"></i></button>${self ? '' : '<button class="icon-btn del" data-remove title="Remove user (revokes access)"><i class="fas fa-trash"></i></button>'}</td>
+            </tr>`; }).join('')}</tbody></table></div>
+        <p class="hint" style="margin-top:.8rem">Removed or expired accounts are blocked on their very next request, even if still signed in. Expired accounts are deleted automatically.</p>`;
 
       const roleSel = $('newUserRole');
-      roleSel.onchange = () => $('newUserClassesWrap').classList.toggle('hidden', roleSel.value !== 'rep');
+      const toggleRep = () => { const rep = roleSel.value === 'rep'; $('newUserClassesWrap').classList.toggle('hidden', !rep); $('newUserExpiryWrap').classList.toggle('hidden', !rep); };
+      roleSel.onchange = toggleRep; toggleRep();
       $('addUserBtn').onclick = async () => {
         const classIds = Array.from($('newUserClassesWrap').querySelectorAll('input:checked')).map(i => i.dataset.class);
         try {
-          await api('/users', { method: 'POST', body: { email: $('newUserEmail').value, role: roleSel.value, classIds } });
-          showSaveStatus('User added'); openUsersModal();
+          const r = await api('/users', { method: 'POST', body: { email: $('newUserEmail').value, role: roleSel.value, classIds, expiresAt: $('newUserExpiry').value || undefined } });
+          openUsersModal({ email: r.user.email, tempPassword: r.tempPassword });
         } catch (e) { $('usersError').textContent = e.message; }
       };
-      body.querySelector('tbody').addEventListener('change', async e => {
+      const tbody = body.querySelector('tbody');
+      tbody.addEventListener('change', async e => {
         const row = e.target.closest('tr'); if (!row) return;
         const payload = {};
         if (e.target.matches('[data-role]')) payload.role = e.target.value;
         else if (e.target.matches('[data-class]')) payload.classIds = Array.from(row.querySelectorAll('[data-class]:checked')).map(i => i.dataset.class);
+        else if (e.target.matches('[data-expiry]')) payload.expiresAt = e.target.value || null;
         else return;
         try { await api(`/users/${row.dataset.id}`, { method: 'PATCH', body: payload }); showSaveStatus('Saved'); if (payload.role) openUsersModal(); }
-        catch (err) { $('usersError').textContent = err.message; openUsersModal(); }
-      });
-      body.querySelector('tbody').addEventListener('click', async e => {
-        const btn = e.target.closest('[data-remove]'); if (!btn) return;
-        const row = btn.closest('tr');
-        if (!confirm(`Remove ${row.children[0].textContent.trim()}? They will lose access immediately.`)) return;
-        try { await api(`/users/${row.dataset.id}`, { method: 'DELETE' }); showSaveStatus('User removed'); openUsersModal(); }
         catch (err) { $('usersError').textContent = err.message; }
+      });
+      tbody.addEventListener('click', async e => {
+        const row = e.target.closest('tr'); if (!row) return;
+        const mail = row.children[0].firstChild.textContent.trim();
+        try {
+          if (e.target.closest('[data-remove]')) {
+            if (!confirm(`Remove ${mail}? They will lose access immediately.`)) return;
+            await api(`/users/${row.dataset.id}`, { method: 'DELETE' }); showSaveStatus('User removed'); openUsersModal();
+          } else if (e.target.closest('[data-reset]')) {
+            if (!confirm(`Reset the password for ${mail}? Their current password stops working.`)) return;
+            const r = await api(`/users/${row.dataset.id}/reset`, { method: 'POST' });
+            openUsersModal({ email: mail, tempPassword: r.tempPassword });
+          }
+        } catch (err) { $('usersError').textContent = err.message; }
       });
     }
 
@@ -883,11 +924,12 @@
 
     // ---------- init ----------
     window.addEventListener('DOMContentLoaded', async function() {
-      try { authConfig = await api('/auth/config'); } catch (e) {}
+      try { authConfig = await api('/auth/status'); } catch (e) {}
       if (token) {
         try { user = (await api('/auth/me', { silent: true })).user; } catch (e) { user = null; }
       }
       renderAuth();
+      if (authConfig.needsSetup && !user) openSetupModal();
       try { await loadClasses(); } catch (e) { alert('Failed to load classes: ' + e.message); }
       await fetchData();
 

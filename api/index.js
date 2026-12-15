@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
 const jwt = require('jsonwebtoken');
-const { OAuth2Client } = require('google-auth-library');
+const crypto = require('crypto');
 require('dotenv').config();
 
 const Class = require('../models/Class');
@@ -17,25 +17,21 @@ app.use(express.json({ limit: '100kb' }));
 
 // ---------------------------------------------------------------- config
 const MONGODB_URI = process.env.MONGODB_URI;
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const JWT_SECRET = process.env.JWT_SECRET || '';
-// Always-admins (bootstrap). Comma separated. They cannot be removed from the UI.
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
-  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-// Only emails on this domain can be registered / can sign in. Set to "" to disable.
+// Only this email domain can be registered. Set to "" to allow any domain.
 const ALLOWED_EMAIL_DOMAIN = (process.env.ALLOWED_EMAIL_DOMAIN !== undefined
   ? process.env.ALLOWED_EMAIL_DOMAIN : 'psgtech.ac.in')
   .trim().toLowerCase().replace(/^@/, '');
 const TOKEN_TTL = '7d';
-
-const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
+const REP_DEFAULT_EXPIRY_DAYS = 365;
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MINUTES = 15;
 
 // ---------------------------------------------------------------- helpers
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-const isBootstrapAdmin = email => ADMIN_EMAILS.includes(String(email).toLowerCase());
 const isObjectId = v => typeof v === 'string' && mongoose.Types.ObjectId.isValid(v) && String(new mongoose.Types.ObjectId(v)) === v;
 
 // Accept only plain strings (blocks {"$ne": ...} style operator injection).
@@ -67,10 +63,11 @@ function slugify(s) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 const publicUser = u => ({
-  id: String(u._id), email: u.email, name: u.name || '',
-  role: isBootstrapAdmin(u.email) ? 'admin' : u.role,
+  id: String(u._id), email: u.email, role: u.role,
   classIds: (u.classIds || []).map(String),
-  bootstrap: isBootstrapAdmin(u.email)
+  expiresAt: u.expiresAt ? u.expiresAt.toISOString() : null,
+  mustChangePassword: !!u.mustChangePassword,
+  lastLogin: u.lastLogin ? u.lastLogin.toISOString() : null
 });
 
 // ---------------------------------------------------------------- database
@@ -116,19 +113,54 @@ app.use('/api', wrap(async (req, res, next) => {
 }));
 
 // ---------------------------------------------------------------- auth
-// Attaches req.user if a valid token is sent. Re-checks the allowlist every
-// time, so deleting a user takes effect on their very next request.
+// Passwords are hashed with scrypt (built into Node, no extra dependency).
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return `${salt}:${crypto.scryptSync(password, salt, 64).toString('hex')}`;
+}
+function checkPassword(password, stored) {
+  if (!stored) return false;
+  const [salt, hash] = stored.split(':');
+  const a = Buffer.from(hash, 'hex');
+  const b = crypto.scryptSync(password, salt, 64);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+// 6 characters, no look-alikes (0/O, 1/l/I) so it is easy to read out or type.
+function makeTempPassword() {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) out += alphabet[crypto.randomInt(alphabet.length)];
+  return out;
+}
+function newPassword(value) {
+  if (typeof value !== 'string' || value.length < 8) throw new HttpError(400, 'Password must be at least 8 characters');
+  if (value.length > 100) throw new HttpError(400, 'Password is too long');
+  return value;
+}
+const isExpired = u => !!u.expiresAt && u.expiresAt.getTime() <= Date.now();
+const issueToken = u => jwt.sign({ email: u.email }, JWT_SECRET, { expiresIn: TOKEN_TTL });
+function requireSecret() {
+  if (!JWT_SECRET) throw new HttpError(500, 'JWT_SECRET is not configured on the server');
+}
+
+// Attaches req.user. Re-checks the database on every request, so deleting or
+// expiring a user takes effect on their very next request.
 const authenticate = wrap(async (req, res, next) => {
+  requireSecret();
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-  if (!token || !JWT_SECRET) throw new HttpError(401, 'Please sign in');
+  if (!token) throw new HttpError(401, 'Please sign in');
   let payload;
   try { payload = jwt.verify(token, JWT_SECRET); }
   catch (e) { throw new HttpError(401, 'Session expired, please sign in again'); }
-  let user = await User.findOne({ email: String(payload.email).toLowerCase() });
-  if (!user && isBootstrapAdmin(payload.email)) user = new User({ email: payload.email, role: 'admin' });
+  const user = await User.findOne({ email: String(payload.email).toLowerCase() });
   if (!user) throw new HttpError(401, 'Your access has been removed by the admin');
+  if (isExpired(user)) throw new HttpError(401, 'Your account has expired. Ask the admin to renew it.');
+  if (user.mustChangePassword && !req.path.startsWith('/api/auth/')) {
+    throw new HttpError(403, 'Set a new password first (use the "Set password" button)');
+  }
   req.user = publicUser(user);
+  req.userDoc = user;
   next();
 });
 
@@ -152,41 +184,56 @@ async function loadClass(id) {
   return cls;
 }
 
-app.get('/api/auth/config', (req, res) => {
-  res.json({ googleClientId: GOOGLE_CLIENT_ID, allowedDomain: ALLOWED_EMAIL_DOMAIN });
-});
+// Tells the page whether it must show the first-run "create admin" screen.
+app.get('/api/auth/status', wrap(async (req, res) => {
+  res.json({ needsSetup: (await User.estimatedDocumentCount()) === 0, allowedDomain: ALLOWED_EMAIL_DOMAIN });
+}));
 
-app.post('/api/auth/google', wrap(async (req, res) => {
-  if (!GOOGLE_CLIENT_ID || !JWT_SECRET) throw new HttpError(500, 'Sign-in is not configured (GOOGLE_CLIENT_ID / JWT_SECRET)');
-  const credential = str(req.body.credential, 'credential', { max: 5000 });
-  let payload;
-  try {
-    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID });
-    payload = ticket.getPayload();
-  } catch (e) {
-    throw new HttpError(401, 'Google sign-in could not be verified');
-  }
-  const mail = String(payload.email || '').toLowerCase();
-  if (!mail || !payload.email_verified) throw new HttpError(401, 'Google account email is not verified');
-  if (ALLOWED_EMAIL_DOMAIN && !mail.endsWith('@' + ALLOWED_EMAIL_DOMAIN)) {
-    throw new HttpError(403, `Please sign in with your @${ALLOWED_EMAIL_DOMAIN} account`);
-  }
+// First-run only: whoever opens a brand-new deployment first creates the admin.
+app.post('/api/auth/setup', wrap(async (req, res) => {
+  requireSecret();
+  if ((await User.estimatedDocumentCount()) > 0) throw new HttpError(403, 'Setup is already complete');
+  const mail = email(req.body.email);
+  const password = newPassword(req.body.password);
+  const user = await User.create({ email: mail, role: 'admin', passwordHash: hashPassword(password), addedBy: 'setup', lastLogin: new Date() });
+  res.status(201).json({ token: issueToken(user), user: publicUser(user) });
+}));
 
-  let user = await User.findOne({ email: mail });
-  if (!user && isBootstrapAdmin(mail)) {
-    user = await User.create({ email: mail, role: 'admin', addedBy: 'bootstrap' });
+app.post('/api/auth/login', wrap(async (req, res) => {
+  requireSecret();
+  const mail = str(req.body.email, 'email', { max: 200 }).toLowerCase();
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+  const bad = new HttpError(401, 'Wrong email or password');
+  const user = await User.findOne({ email: mail });
+  if (!user) throw bad;
+  if (user.lockUntil && user.lockUntil > new Date()) {
+    throw new HttpError(429, `Too many wrong attempts. Try again in ${Math.ceil((user.lockUntil - Date.now()) / 60000)} minutes, or ask the admin to reset your password.`);
   }
-  if (!user) throw new HttpError(403, `${mail} is not registered. Ask your admin to add it.`);
-
-  user.lastLogin = new Date();
-  if (payload.name) user.name = payload.name;
+  if (!checkPassword(password, user.passwordHash)) {
+    user.failedLogins = (user.failedLogins || 0) + 1;
+    if (user.failedLogins >= MAX_FAILED_LOGINS) { user.lockUntil = new Date(Date.now() + LOCK_MINUTES * 60000); user.failedLogins = 0; }
+    await user.save();
+    throw bad;
+  }
+  if (isExpired(user)) throw new HttpError(401, 'Your account has expired. Ask the admin to renew it.');
+  user.failedLogins = 0; user.lockUntil = undefined; user.lastLogin = new Date();
   await user.save();
-
-  const token = jwt.sign({ email: user.email }, JWT_SECRET, { expiresIn: TOKEN_TTL });
-  res.json({ token, user: publicUser(user) });
+  res.json({ token: issueToken(user), user: publicUser(user) });
 }));
 
 app.get('/api/auth/me', authenticate, (req, res) => res.json({ user: req.user }));
+
+app.post('/api/auth/password', authenticate, wrap(async (req, res) => {
+  const user = req.userDoc;
+  const current = typeof req.body.current === 'string' ? req.body.current : '';
+  if (!checkPassword(current, user.passwordHash)) throw new HttpError(400, 'Current password is wrong');
+  const password = newPassword(req.body.password);
+  if (password === current) throw new HttpError(400, 'Choose a different password');
+  user.passwordHash = hashPassword(password);
+  user.mustChangePassword = false;
+  await user.save();
+  res.json({ success: true, user: publicUser(user) });
+}));
 
 // ---------------------------------------------------------------- health
 app.get('/api/health', (req, res) => {
@@ -373,43 +420,70 @@ async function validClassIds(ids) {
   return ids;
 }
 function validRole(role) {
-  if (!['admin', 'rep', 'member'].includes(role)) throw new HttpError(400, 'Role must be admin, rep or member');
+  if (!['admin', 'rep'].includes(role)) throw new HttpError(400, 'Role must be admin or rep');
   return role;
 }
+function parseExpiry(value) {
+  if (typeof value !== 'string' || isNaN(Date.parse(value))) throw new HttpError(400, 'Invalid expiry date');
+  const d = new Date(value + (value.length === 10 ? 'T23:59:59' : ''));
+  return d;
+}
+const defaultExpiry = () => new Date(Date.now() + REP_DEFAULT_EXPIRY_DAYS * 86400000);
 
 app.get('/api/users', authenticate, requireAdmin, wrap(async (req, res) => {
   const users = await User.find().sort({ role: 1, email: 1 });
   res.json(users.map(publicUser));
 }));
 
+// Returns the generated temporary password ONCE; the admin passes it on.
 app.post('/api/users', authenticate, requireAdmin, wrap(async (req, res) => {
   const mail = email(req.body.email);
-  const role = validRole(req.body.role || 'member');
+  const role = validRole(req.body.role || 'rep');
   const classIds = (await validClassIds(req.body.classIds)) || [];
   if (await User.exists({ email: mail })) throw new HttpError(409, `${mail} is already registered`);
-  const user = await User.create({ email: mail, role, classIds: role === 'rep' ? classIds : [], addedBy: req.user.email });
-  res.status(201).json(publicUser(user));
+  const tempPassword = makeTempPassword();
+  const user = await User.create({
+    email: mail, role,
+    classIds: role === 'rep' ? classIds : [],
+    expiresAt: role === 'rep' ? (req.body.expiresAt ? parseExpiry(req.body.expiresAt) : defaultExpiry()) : undefined,
+    passwordHash: hashPassword(tempPassword), mustChangePassword: true, addedBy: req.user.email
+  });
+  res.status(201).json({ user: publicUser(user), tempPassword });
 }));
 
 app.patch('/api/users/:id', authenticate, requireAdmin, wrap(async (req, res) => {
   if (!isObjectId(req.params.id)) throw new HttpError(400, 'Invalid user id');
   const user = await User.findById(req.params.id);
   if (!user) throw new HttpError(404, 'User not found');
-  if (isBootstrapAdmin(user.email)) throw new HttpError(400, 'This account is a permanent admin (set in ADMIN_EMAILS)');
-  if (String(user._id) === req.user.id) throw new HttpError(400, "You can't change your own role");
+  const self = String(user._id) === req.user.id;
+  if (self && req.body.role !== undefined && req.body.role !== user.role) throw new HttpError(400, "You can't change your own role");
   if (req.body.role !== undefined) user.role = validRole(req.body.role);
   const classIds = await validClassIds(req.body.classIds);
   if (classIds !== undefined) user.classIds = classIds;
-  if (user.role !== 'rep') user.classIds = [];
+  if (req.body.expiresAt !== undefined) user.expiresAt = req.body.expiresAt ? parseExpiry(req.body.expiresAt) : undefined;
+  if (user.role === 'admin') { user.classIds = []; user.expiresAt = undefined; }
+  else if (!user.expiresAt) user.expiresAt = defaultExpiry();
   await user.save();
   res.json(publicUser(user));
+}));
+
+// Forgot password: issue a new temporary password and clear any lockout.
+app.post('/api/users/:id/reset', authenticate, requireAdmin, wrap(async (req, res) => {
+  if (!isObjectId(req.params.id)) throw new HttpError(400, 'Invalid user id');
+  const user = await User.findById(req.params.id);
+  if (!user) throw new HttpError(404, 'User not found');
+  const tempPassword = makeTempPassword();
+  user.passwordHash = hashPassword(tempPassword);
+  user.mustChangePassword = true;
+  user.failedLogins = 0; user.lockUntil = undefined;
+  await user.save();
+  res.json({ tempPassword });
 }));
 
 app.delete('/api/users/:id', authenticate, requireAdmin, wrap(async (req, res) => {
   if (!isObjectId(req.params.id)) throw new HttpError(400, 'Invalid user id');
   const user = await User.findById(req.params.id);
   if (!user) throw new HttpError(404, 'User not found');
-  if (isBootstrapAdmin(user.email)) throw new HttpError(400, 'This account is a permanent admin (set in ADMIN_EMAILS)');
   if (String(user._id) === req.user.id) throw new HttpError(400, "You can't remove yourself");
   await user.deleteOne();
   res.json({ success: true });

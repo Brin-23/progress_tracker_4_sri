@@ -12,8 +12,8 @@ A full-stack project tracking dashboard for team submissions and weekly progress
 - Export to PDF
 - MongoDB-backed persistence using Express + Mongoose
 - Vercel deployment ready
-- Google sign-in restricted to emails the admin registers (remove the email and access is revoked immediately)
-- Roles: **admin** (everything), **class rep** (edit only their own classes), **member** (view only)
+- Email + password login for admins and class reps only, accounts created by the admin; reps' accounts expire automatically
+- Roles: **admin** (everything) and **class rep** (edit only their own classes); viewing is public
 - Multiple classes (e.g. IT G1 / IT G2), each with its own teams, guides, members and weeks
 - Class reps / admins can edit guides, add / edit / remove members and teams
 
@@ -77,17 +77,23 @@ The app (frontend + API) runs on `http://localhost:3001` and the health check on
 
 ## Access model
 
-- Anyone can **view** a class's tracker.
-- Editing needs sign-in with a registered `@psgtech.ac.in` (configurable) Google account.
-- **Admin** (`ADMIN_EMAILS` are permanent admins): add / remove users, nominate reps per class, create / rename / delete classes, seed data.
-- **Class rep**: toggle submissions, add / delete weeks, edit guide, add / edit / remove teams and members, only for the classes they were nominated for.
-- Every request re-checks the registered-users list, so removing a user cuts access at once.
+- Anyone can **view** a class's tracker, no login needed.
+- Only **admins** and **class reps** have accounts (email + password stored hashed in MongoDB).
+- **Admin**: add / remove users, nominate reps per class, set expiry, reset passwords, create / rename / delete classes, seed data. Never expires.
+- **Class rep**: toggle submissions, add / delete weeks, edit guide, add / edit / remove teams and members, only for the classes they were nominated for. Accounts **expire automatically** (default 1 year, editable) and are then deleted.
+- Every request re-checks the users list, so removing or expiring a user cuts access at once.
 
-## Google sign-in setup
+### Accounts, step by step
 
-1. Google Cloud Console > APIs & Services > Credentials > *Create credentials* > **OAuth client ID** > Web application.
-2. Add **Authorized JavaScript origins**: your Vercel URL(s) (production and the preview URL), and `http://localhost:3001` for local work.
-3. Put the client ID in `GOOGLE_CLIENT_ID`, plus `JWT_SECRET` and `ADMIN_EMAILS` (see `.env.example`), in `.env` locally and in the Vercel project's environment variables.
+1. **First run:** open the deployed site; it asks you to create the first admin account (only possible while there are no users).
+2. Admin > **Users** > add the rep's `@psgtech.ac.in` email, choose their class(es). The app shows a 6-character temporary password **once**; send it to the rep.
+3. The rep signs in with it and must choose their own password.
+4. Forgot password? Admin presses the key icon next to the user to issue a new temporary one.
+5. After 5 wrong passwords an account is locked for 15 minutes.
+
+### Handover when you graduate
+
+Promote the next admin in **Users** (role = Admin), then remove your own account. No code or environment changes are needed.
 
 ## Multiple classes
 
@@ -95,9 +101,9 @@ On first start the API creates **IT G1** and **IT G2** and attaches any existing
 
 ## API Endpoints
 
-Public: `GET /api/health`, `GET /api/classes`, `GET /api/classes/:classId/data`, `GET /api/auth/config`
+Public: `GET /api/health`, `GET /api/classes`, `GET /api/classes/:classId/data`, `GET /api/auth/status`
 
-Auth: `POST /api/auth/google`, `GET /api/auth/me`
+Auth: `POST /api/auth/setup` (first run only), `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/password`
 
 Class rep or admin (for `:classId`):
 - `POST /api/classes/:classId/teams/toggle`
@@ -107,7 +113,7 @@ Class rep or admin (for `:classId`):
 
 Admin only:
 - `POST /api/classes`, `PATCH|DELETE /api/classes/:classId`, `POST /api/classes/:classId/seed`
-- `GET|POST /api/users`, `PATCH|DELETE /api/users/:id`
+- `GET|POST /api/users`, `PATCH|DELETE /api/users/:id`, `POST /api/users/:id/reset`
 
 ## Vercel Deployment
 
@@ -115,7 +121,7 @@ Admin only:
 2. Add environment variable in Vercel:
 
 ```text
-MONGODB_URI, GOOGLE_CLIENT_ID, JWT_SECRET, ADMIN_EMAILS, ALLOWED_EMAIL_DOMAIN
+MONGODB_URI, JWT_SECRET (optional: ALLOWED_EMAIL_DOMAIN)
 ```
 
 3. Deploy the project.
