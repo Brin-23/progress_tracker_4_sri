@@ -12,6 +12,10 @@ A full-stack project tracking dashboard for team submissions and weekly progress
 - Export to PDF
 - MongoDB-backed persistence using Express + Mongoose
 - Vercel deployment ready
+- Google sign-in restricted to emails the admin registers (remove the email and access is revoked immediately)
+- Roles: **admin** (everything), **class rep** (edit only their own classes), **member** (view only)
+- Multiple classes (e.g. IT G1 / IT G2), each with its own teams, guides, members and weeks
+- Class reps / admins can edit guides, add / edit / remove members and teams
 
 ## Tech Stack
 
@@ -25,9 +29,12 @@ A full-stack project tracking dashboard for team submissions and weekly progress
 ```text
 progress-report/
 ├── api/
-│   └── index.js
+│   ├── index.js
+│   └── seedData.js
 ├── models/
-│   └── Student.js
+│   ├── Class.js
+│   ├── Student.js
+│   └── User.js
 ├── public/
 │   └── index.html
 ├── app.html
@@ -66,22 +73,41 @@ MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/project-tracker
 npm start
 ```
 
-The API will run on:
+The app (frontend + API) runs on `http://localhost:3001` and the health check on `http://localhost:3001/api/health`.
 
-```text
-http://localhost:3001/api/health
-```
+## Access model
+
+- Anyone can **view** a class's tracker.
+- Editing needs sign-in with a registered `@psgtech.ac.in` (configurable) Google account.
+- **Admin** (`ADMIN_EMAILS` are permanent admins): add / remove users, nominate reps per class, create / rename / delete classes, seed data.
+- **Class rep**: toggle submissions, add / delete weeks, edit guide, add / edit / remove teams and members, only for the classes they were nominated for.
+- Every request re-checks the registered-users list, so removing a user cuts access at once.
+
+## Google sign-in setup
+
+1. Google Cloud Console > APIs & Services > Credentials > *Create credentials* > **OAuth client ID** > Web application.
+2. Add **Authorized JavaScript origins**: your Vercel URL(s) (production and the preview URL), and `http://localhost:3001` for local work.
+3. Put the client ID in `GOOGLE_CLIENT_ID`, plus `JWT_SECRET` and `ADMIN_EMAILS` (see `.env.example`), in `.env` locally and in the Vercel project's environment variables.
+
+## Multiple classes
+
+On first start the API creates **IT G1** and **IT G2** and attaches any existing students (from before multi-class support) to the first one. Admins can rename classes or add new ones (for example next year's batch) from the **Classes** button.
 
 ## API Endpoints
 
-- `GET /api/health` – health check
-- `GET /api/data` – fetch all student/team data and weeks
-- `GET /api/teams` – fetch raw team records
-- `GET /api/weeks` – fetch tracked week numbers
-- `POST /api/teams/toggle` – toggle a team’s submission status for a week
-- `POST /api/weeks/add` – add a new week to all students
-- `DELETE /api/weeks/:week` – delete a week from all students
-- `POST /api/seed` – seed the complete roster data into MongoDB
+Public: `GET /api/health`, `GET /api/classes`, `GET /api/classes/:classId/data`, `GET /api/auth/config`
+
+Auth: `POST /api/auth/google`, `GET /api/auth/me`
+
+Class rep or admin (for `:classId`):
+- `POST /api/classes/:classId/teams/toggle`
+- `POST /api/classes/:classId/weeks/add`, `DELETE /api/classes/:classId/weeks/:week`
+- `POST /api/classes/:classId/teams`, `PATCH|DELETE /api/classes/:classId/teams/:team`
+- `POST /api/classes/:classId/teams/:team/members`, `PATCH|DELETE /api/classes/:classId/members/:id`
+
+Admin only:
+- `POST /api/classes`, `PATCH|DELETE /api/classes/:classId`, `POST /api/classes/:classId/seed`
+- `GET|POST /api/users`, `PATCH|DELETE /api/users/:id`
 
 ## Vercel Deployment
 
@@ -89,8 +115,7 @@ http://localhost:3001/api/health
 2. Add environment variable in Vercel:
 
 ```text
-Name: MONGODB_URI
-Value: mongodb+srv://username:password@cluster.mongodb.net/project-tracker
+MONGODB_URI, GOOGLE_CLIENT_ID, JWT_SECRET, ADMIN_EMAILS, ALLOWED_EMAIL_DOMAIN
 ```
 
 3. Deploy the project.

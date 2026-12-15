@@ -81,17 +81,68 @@
     .no-results-row td { padding: 1.5rem; color: #5d7396; font-style: italic; }
     @media (max-width: 700px) { body { padding: 1rem .75rem; } h1 { font-size: 1.6rem; } .filter-bar { flex-direction: column; align-items: stretch; padding: 1rem; } .week-filter-section, .add-week-section, .delete-week-section { justify-content: center; } }
     @media print { body { background: white; padding: 0; } .filter-bar, .footer-note, .modal-overlay { display: none !important; } .table-wrapper { background: white; box-shadow: none; border: 1px solid #d4e0f0; } tr.filter-row { display: none; } }
+
+    /* ---- auth / class / edit additions ---- */
+    .hidden { display: none !important; }
+    .top-right { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+    .class-picker { display: flex; align-items: center; gap: .5rem; background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.6); border-radius: 40px; padding: .3rem .4rem .3rem 1rem; font-weight: 600; color: #1e3a6b; }
+    .class-picker select { border: none; background: #f0f5fe; }
+    .auth-area { display: flex; align-items: center; gap: .6rem; }
+    .user-chip { display: flex; align-items: center; gap: .5rem; background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.6); border-radius: 40px; padding: .3rem .5rem .3rem 1rem; font-size: .9rem; color: #1e3a6b; }
+    .user-chip .who { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .role-badge { background: #1e3a6b; color: #fff; border-radius: 40px; padding: .1rem .7rem; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+    .role-badge.admin { background: #1f6f3b; }
+    .role-badge.rep { background: #2563eb; }
+    .btn { border: none; border-radius: 40px; padding: .35rem 1.1rem; font-weight: 600; font-size: .92rem; background: #1e3a6b; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+    .btn.secondary { background: #eaeef6; color: #1e3a6b; }
+    .btn.danger { background: #8f2f3b; }
+    .btn.small { padding: .15rem .7rem; font-size: .82rem; }
+    .btn:disabled { opacity: .55; cursor: default; }
+    .login-error { color: #8f2f3b; font-size: .88rem; max-width: 320px; }
+    .toolbar-extra { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; align-items: center; }
+    .icon-btn { background: none; border: none; color: #5d7396; padding: 2px 4px; border-radius: 6px; font-size: .85rem; opacity: .75; }
+    .icon-btn:hover { opacity: 1; background: #eaeef6; }
+    .icon-btn.del:hover { color: #b33c3c; }
+    .member-badge { align-items: center; }
+    .member-badge-name { flex: 1; }
+    .member-actions { display: inline-flex; gap: 0; margin-left: auto; }
+    .guide-cell { display: inline-flex; align-items: center; gap: 4px; }
+    .add-member-btn { margin-top: 5px; }
+    .form-grid { display: grid; gap: .8rem; }
+    .form-grid label { display: grid; gap: .25rem; font-weight: 600; color: #1e3a6b; font-size: .92rem; }
+    .form-grid input[type=text], .form-grid input[type=number], .form-grid input[type=email], .form-grid select { padding: .5rem .8rem; border: 1px solid #bcc9db; border-radius: 12px; font-size: 1rem; font-weight: 400; color: #1e293b; }
+    .form-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+    .form-error { color: #8f2f3b; font-size: .9rem; min-height: 1.2em; }
+    .member-rows { display: grid; gap: .4rem; }
+    .member-row { display: grid; grid-template-columns: 1fr 2fr auto; gap: .4rem; }
+    .member-row input { padding: .4rem .7rem; border: 1px solid #bcc9db; border-radius: 12px; font-size: .95rem; min-width: 0; }
+    .admin-table { width: 100%; min-width: 0; font-size: .92rem; }
+    .admin-table th { text-transform: none; font-size: .85rem; padding: .5rem .4rem; }
+    .admin-table td { text-align: left; padding: .5rem .4rem; }
+    .class-checks { display: flex; flex-wrap: wrap; gap: .3rem .8rem; }
+    .class-checks label { display: inline-flex; gap: 4px; align-items: center; font-weight: 500; font-size: .85rem; color: #1e3a6b; }
+    .section-title { font-weight: 700; color: #0b2b4a; margin: 1.2rem 0 .5rem; }
+    .section-title:first-child { margin-top: 0; }
+    .add-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; background: #f6f9ff; border: 1px solid #e0e9f6; border-radius: 16px; padding: .8rem; }
+    .add-row label { display: grid; gap: .2rem; font-size: .82rem; font-weight: 600; color: #1e3a6b; }
+    .add-row input, .add-row select { padding: .4rem .7rem; border: 1px solid #bcc9db; border-radius: 12px; font-size: .95rem; }
+    .hint { color: #5d7396; font-size: .85rem; }
+    @media print { .edit-only, .edit-col, .auth-area, .class-picker, .top-right .btn { display: none !important; } }
   </style>
 </head>
 <body>
 <div class="container">
   <div class="header-bar">
-    <h1><i class="fas fa-people-group"></i> Project progress · PR1</h1>
-    <div class="admin-toggle">
-      <label><i class="fas fa-user-shield"></i> Admin <input type="checkbox" id="adminCheckbox"></label>
-      <span class="admin-badge" id="adminBadge">view only</span>
+    <h1><i class="fas fa-people-group"></i> Project progress · <span id="titleClass">PR1</span></h1>
+    <div class="top-right">
+      <div class="class-picker">
+        <label for="classSelect"><i class="fas fa-school"></i> Class</label>
+        <select id="classSelect"></select>
+      </div>
+      <div class="auth-area" id="authArea"></div>
     </div>
   </div>
+  <div class="toolbar-extra" id="accessLine"></div>
 
   <div class="filter-bar">
     <div class="search-box">
@@ -105,7 +156,7 @@
       <button id="showUnsubmittedDetail"><i class="fas fa-flag"></i> Unsubmitted details</button>
       <button id="teamSummaryBtn"><i class="fas fa-chart-simple"></i> Team summary</button>
       <button id="exportPdfBtn"><i class="fas fa-file-pdf"></i> Export PDF</button>
-      <button id="seedDataBtn" style="background:#6c757d;color:white;"><i class="fas fa-database"></i> Seed Data</button>
+      <button id="seedDataBtn" class="admin-only hidden" style="background:#6c757d;color:white;"><i class="fas fa-database"></i> Seed Data</button>
     </div>
     <div class="week-filter-section">
       <label><i class="fas fa-calendar-days"></i> Week</label>
@@ -113,21 +164,26 @@
         <option value="all">All weeks</option>
       </select>
     </div>
-    <div class="add-week-section">
+    <div class="add-week-section edit-only hidden">
       <label><i class="fas fa-calendar-plus"></i> Week</label>
-      <input type="number" id="weekInput" value="10" min="1" max="20">
+      <input type="number" id="weekInput" value="10" min="1" max="99">
       <button id="addWeekBtn"><i class="fas fa-plus"></i> Add</button>
     </div>
-    <div class="delete-week-section">
+    <div class="delete-week-section edit-only hidden">
       <label><i class="fas fa-calendar-minus"></i> Week</label>
       <select id="deleteWeekSelect"></select>
       <button id="deleteWeekBtn"><i class="fas fa-trash"></i> Delete</button>
     </div>
   </div>
 
+  <div class="toolbar-extra edit-only hidden">
+    <button class="btn" id="addTeamBtn"><i class="fas fa-plus"></i> Add team</button>
+    <span class="hint">Click a week cell to toggle a team's submission. Use the pencil / trash icons to edit guides and members.</span>
+  </div>
+
   <div class="table-wrapper">
     <div id="loadingIndicator" style="display:none; padding: 1rem; text-align: center;">
-      <div class="loading-spinner"></div> Loading data...
+      Loading data...
     </div>
     <table id="progressTable">
       <thead id="tableHead">
@@ -169,357 +225,575 @@
   </div>
 </div>
 
+<!-- generic modal (forms, users, classes) -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box" style="max-width:760px;">
+    <div class="modal-header">
+      <h2 id="modalTitle"></h2>
+      <button class="modal-close" id="modalClose"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
   (function() {
-    // API Configuration - Auto-detect environment
     const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
       ? 'http://localhost:3001/api'
-      : '/api'; // Use relative path for Vercel
+      : '/api';
 
-    console.log('API Base URL:', API_BASE);
-
-    // Global state
+    // ---------- state ----------
     let teamsData = [];
     let weekNumbers = [];
-    let isAdmin = false;
+    let classes = [];
+    let currentClassId = null;
+    let user = null;            // signed-in user or null
+    let token = null;
+    let authConfig = { googleClientId: '' };
     let currentFilter = 'all';
     let columnFilters = { team: '', guide: '', members: '' };
     let weekFilter = 'all';
     let isSaving = false;
+    let teamRows = [];
 
+    try { token = localStorage.getItem('pt_token'); } catch (e) {}
+
+    // ---------- helpers ----------
+    const $ = id => document.getElementById(id);
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    const isAdmin = () => !!user && user.role === 'admin';
+    const canEdit = () => !!user && (user.role === 'admin' || (user.role === 'rep' && user.classIds.includes(currentClassId)));
+    const currentClass = () => classes.find(c => c.id === currentClassId);
+    const classLabel = c => c ? (c.year ? `${c.name} (${c.year})` : c.name) : '';
+
+    async function api(path, { method = 'GET', body, silent = false } = {}) {
+      const headers = {};
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(API_BASE + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+      if (res.status === 401 && token) { signOut(); if (!silent) alert(data.error || 'Session expired, please sign in again'); throw new Error(data.error || 'Signed out'); }
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+    const cp = p => `/classes/${currentClassId}${p}`;
+
+    function showSaveStatus(message, bad) {
+      const d = document.createElement('div');
+      d.textContent = message;
+      d.style.cssText = `position:fixed;bottom:20px;right:20px;z-index:2000;background:${bad ? '#f8d7da' : '#d4edda'};color:${bad ? '#8f2f3b' : '#1a5a2e'};padding:.5rem 1.5rem;border-radius:30px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.15);`;
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 3000);
+    }
+
+    // ---------- auth ----------
+    function setToken(t) {
+      token = t;
+      try { t ? localStorage.setItem('pt_token', t) : localStorage.removeItem('pt_token'); } catch (e) {}
+    }
+    function signOut() {
+      setToken(null);
+      user = null;
+      if (window.google && google.accounts) { try { google.accounts.id.disableAutoSelect(); } catch (e) {} }
+      renderAuth();
+      render();
+    }
+    async function handleGoogleCredential(resp) {
+      const err = $('loginError');
+      if (err) err.textContent = '';
+      try {
+        const data = await api('/auth/google', { method: 'POST', body: { credential: resp.credential } });
+        setToken(data.token);
+        user = data.user;
+        renderAuth();
+        render();
+      } catch (e) {
+        if (err) err.textContent = e.message;
+        else alert(e.message);
+      }
+    }
+    function initGoogleButton() {
+      const holder = $('gsiButton');
+      if (!holder) return;
+      if (!authConfig.googleClientId) { holder.innerHTML = '<span class="login-error">Sign-in not configured</span>'; return; }
+      if (!(window.google && google.accounts && google.accounts.id)) { setTimeout(initGoogleButton, 300); return; }
+      const opts = { client_id: authConfig.googleClientId, callback: handleGoogleCredential };
+      if (authConfig.allowedDomain) opts.hd = authConfig.allowedDomain;
+      google.accounts.id.initialize(opts);
+      holder.innerHTML = '';
+      google.accounts.id.renderButton(holder, { theme: 'outline', size: 'medium', shape: 'pill', text: 'signin_with' });
+    }
+    function renderAuth() {
+      const area = $('authArea');
+      if (!user) {
+        area.innerHTML = `<span id="gsiButton"></span><span class="login-error" id="loginError"></span>`;
+        initGoogleButton();
+      } else {
+        const roleLabel = user.role === 'rep' ? 'Class rep' : user.role === 'admin' ? 'Admin' : 'Member';
+        area.innerHTML = `
+          ${isAdmin() ? `<button class="btn" id="usersBtn"><i class="fas fa-users-gear"></i> Users</button><button class="btn" id="classesBtn"><i class="fas fa-school"></i> Classes</button>` : ''}
+          <div class="user-chip"><span class="who" title="${esc(user.email)}">${esc(user.name || user.email)}</span>
+            <span class="role-badge ${esc(user.role)}">${roleLabel}</span>
+            <button class="btn secondary small" id="signOutBtn">Sign out</button></div>`;
+        $('signOutBtn').onclick = signOut;
+        if ($('usersBtn')) $('usersBtn').onclick = openUsersModal;
+        if ($('classesBtn')) $('classesBtn').onclick = openClassesModal;
+      }
+      updateAccessLine();
+    }
+    function updateAccessLine() {
+      const el = $('accessLine');
+      const cls = currentClass();
+      let html = '';
+      if (!user) html = `<span class="hint"><i class="fas fa-eye"></i> View only. Sign in with your college account to edit (class reps &amp; admins only).</span>`;
+      else if (canEdit()) html = `<span class="admin-badge" style="background:#1f6f3b"><i class="fas fa-pen"></i> You can edit ${esc(cls ? cls.name : 'this class')}</span>`;
+      else html = `<span class="hint"><i class="fas fa-eye"></i> You're signed in, but you're not a representative of ${esc(cls ? cls.name : 'this class')}, so it is view only.</span>`;
+      el.innerHTML = html;
+      document.querySelectorAll('.edit-only').forEach(e => e.classList.toggle('hidden', !canEdit()));
+      document.querySelectorAll('.admin-only').forEach(e => e.classList.toggle('hidden', !isAdmin()));
+    }
+
+    // ---------- data ----------
     function groupByTeam(data) {
       const map = new Map();
       data.forEach(s => {
-        const key = s.team;
-        if (!map.has(key)) {
-          map.set(key, { team: key, guide: s.guide, members: [], weeks: {} });
-        }
-        const entry = map.get(key);
-        entry.members.push({ roll: s.roll, name: s.name });
+        if (!map.has(s.team)) map.set(s.team, { team: s.team, guide: s.guide, members: [], weeks: {} });
+        const entry = map.get(s.team);
+        entry.members.push({ id: s._id, roll: s.roll, name: s.name });
         Object.keys(s.weeks || {}).forEach(w => {
           const week = Number(w);
           if (!(week in entry.weeks)) entry.weeks[week] = true;
           if (s.weeks[week] !== true) entry.weeks[week] = false;
         });
       });
-      return Array.from(map.values());
+      return Array.from(map.values()).sort((a, b) => a.team - b.team);
     }
-
-    let teamRows = [];
-
     function getAllWeeks() {
       const set = new Set(weekNumbers);
       teamsData.forEach(s => Object.keys(s.weeks || {}).forEach(w => set.add(Number(w))));
-      return Array.from(set).sort((a,b)=>a-b);
+      return Array.from(set).sort((a, b) => a - b);
+    }
+    function refreshTeamRows() { teamRows = groupByTeam(teamsData); }
+
+    async function loadClasses() {
+      classes = await api('/classes');
+      const sel = $('classSelect');
+      sel.innerHTML = classes.map(c => `<option value="${esc(c.id)}">${esc(classLabel(c))}</option>`).join('');
+      let saved = null;
+      try { saved = localStorage.getItem('pt_class'); } catch (e) {}
+      const fromHash = decodeURIComponent((location.hash || '').replace(/^#class=/, ''));
+      const pick = [fromHash, saved].find(id => id && classes.some(c => c.id === id)) || (classes[0] && classes[0].id) || null;
+      currentClassId = pick;
+      if (pick) sel.value = pick;
     }
 
-    function refreshTeamRows() {
-      teamRows = groupByTeam(teamsData);
-    }
-
-    // API Calls
     async function fetchData() {
+      if (!currentClassId) { teamsData = []; weekNumbers = []; render(); return; }
       try {
-        document.getElementById('loadingIndicator').style.display = 'block';
-        const response = await fetch(`${API_BASE}/data`);
-        if (!response.ok) throw new Error('Failed to fetch data');
-        const data = await response.json();
+        $('loadingIndicator').style.display = 'block';
+        const data = await api(cp('/data'));
         teamsData = data.teamsData || [];
         weekNumbers = data.weekNumbers || [];
-        refreshTeamRows();
+        const next = Math.max(0, ...weekNumbers) + 1;
+        $('weekInput').value = next;
         render();
-        return true;
       } catch (error) {
         console.error('Error fetching data:', error);
-        alert('Failed to load data from server. Please make sure the server is running.');
-        return false;
+        alert('Failed to load data from server. ' + error.message);
       } finally {
-        document.getElementById('loadingIndicator').style.display = 'none';
+        $('loadingIndicator').style.display = 'none';
       }
+    }
+
+    async function switchClass(id) {
+      currentClassId = id;
+      try { localStorage.setItem('pt_class', id); } catch (e) {}
+      history.replaceState(null, '', '#class=' + encodeURIComponent(id));
+      weekFilter = 'all';
+      await fetchData();
+      updateAccessLine();
+    }
+
+    // ---------- mutations ----------
+    async function mutate(fn, okMessage) {
+      if (isSaving) return false;
+      isSaving = true;
+      try {
+        await fn();
+        await fetchData();
+        if (okMessage) showSaveStatus(okMessage);
+        return true;
+      } catch (e) {
+        showSaveStatus(e.message, true);
+        return false;
+      } finally { isSaving = false; }
     }
 
     async function toggleTeamWeekAPI(teamId, week) {
-      if (!isAdmin || isSaving) return;
+      if (!canEdit() || isSaving) return;
       isSaving = true;
-      const changedStudents = teamsData.filter(student => student.team === teamId);
-      const previousValues = changedStudents.map(student => ({ student, value: student.weeks && student.weeks[week] }));
-      changedStudents.forEach(student => {
-        if (!student.weeks) student.weeks = {};
-        student.weeks[week] = !previousValues.every(item => item.value === true);
-      });
+      const changed = teamsData.filter(s => s.team === teamId);
+      const previous = changed.map(s => ({ s, value: s.weeks && s.weeks[week] }));
+      const newVal = !previous.every(p => p.value === true);
+      changed.forEach(s => { if (!s.weeks) s.weeks = {}; s.weeks[week] = newVal; });
       render();
       try {
-        const response = await fetch(`${API_BASE}/teams/toggle`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ teamId, week })
-        });
-        if (!response.ok) throw new Error('Failed to toggle team status');
-        const result = await response.json();
-        if (result.success) {
-          showSaveStatus('Changes saved successfully');
-        }
+        await api(cp('/teams/toggle'), { method: 'POST', body: { teamId, week } });
+        showSaveStatus('Changes saved successfully');
       } catch (error) {
-        console.error('Error toggling team status:', error);
-        previousValues.forEach(item => {
-          if (item.value === undefined) delete item.student.weeks[week];
-          else item.student.weeks[week] = item.value;
-        });
-        refreshTeamRows();
-        render();
-        alert('Failed to update team status. Please try again.');
-      } finally {
-        isSaving = false;
-        render();
-      }
+        previous.forEach(p => { if (p.value === undefined) delete p.s.weeks[week]; else p.s.weeks[week] = p.value; });
+        showSaveStatus(error.message, true);
+      } finally { isSaving = false; render(); }
     }
 
-    async function addWeekAPI(week) {
-      if (isSaving) return;
-      isSaving = true;
-      try {
-        const response = await fetch(`${API_BASE}/weeks/add`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ week })
-        });
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.error || 'Failed to add week');
+    // ---------- modal framework ----------
+    function openModal(title, html) {
+      $('modalTitle').innerHTML = title;
+      $('modalBody').innerHTML = html;
+      $('modalOverlay').classList.add('open');
+      return $('modalBody');
+    }
+    function closeModal() { $('modalOverlay').classList.remove('open'); $('modalBody').innerHTML = ''; }
+
+    // fields: [{name,label,value,type,placeholder}]
+    function openForm({ title, fields, submitLabel = 'Save', onSubmit, extraHtml = '' }) {
+      const body = openModal(title, `
+        <form class="form-grid" id="genericForm" autocomplete="off">
+          ${fields.map(f => `<label>${esc(f.label)}<input type="${f.type || 'text'}" name="${esc(f.name)}" value="${esc(f.value || '')}" placeholder="${esc(f.placeholder || '')}" ${f.type === 'number' ? 'min="1"' : ''} required></label>`).join('')}
+          ${extraHtml}
+          <div class="form-error" id="formError"></div>
+          <div class="form-actions">
+            <button type="button" class="btn secondary" id="formCancel">Cancel</button>
+            <button type="submit" class="btn">${esc(submitLabel)}</button>
+          </div>
+        </form>`);
+      const form = $('genericForm');
+      const first = form.querySelector('input'); if (first) first.focus();
+      $('formCancel').onclick = closeModal;
+      form.onsubmit = async e => {
+        e.preventDefault();
+        const vals = {};
+        fields.forEach(f => { vals[f.name] = form.elements[f.name].value.trim(); });
+        const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+        try { await onSubmit(vals, form); closeModal(); }
+        catch (err) { $('formError').textContent = err.message; btn.disabled = false; }
+      };
+    }
+
+    // ---------- team / member editing ----------
+    function editGuide(teamId) {
+      const t = teamRows.find(r => r.team === teamId); if (!t) return;
+      openForm({
+        title: `<i class="fas fa-user-tie"></i> Team ${teamId} · guide`,
+        fields: [{ name: 'guide', label: 'Guide name', value: t.guide }],
+        onSubmit: async v => { await api(cp(`/teams/${teamId}`), { method: 'PATCH', body: { guide: v.guide } }); await fetchData(); showSaveStatus('Guide updated'); }
+      });
+    }
+    function editTeamNumber(teamId) {
+      openForm({
+        title: `<i class="fas fa-hashtag"></i> Change team number`,
+        fields: [{ name: 'team', label: 'Team number', value: teamId, type: 'number' }],
+        onSubmit: async v => { await api(cp(`/teams/${teamId}`), { method: 'PATCH', body: { team: Number(v.team) } }); await fetchData(); showSaveStatus('Team number updated'); }
+      });
+    }
+    function addMember(teamId) {
+      openForm({
+        title: `<i class="fas fa-user-plus"></i> Add member to team ${teamId}`,
+        fields: [{ name: 'roll', label: 'Roll number', placeholder: '23i301' }, { name: 'name', label: 'Name' }],
+        submitLabel: 'Add',
+        onSubmit: async v => { await api(cp(`/teams/${teamId}/members`), { method: 'POST', body: v }); await fetchData(); showSaveStatus('Member added'); }
+      });
+    }
+    function editMember(memberId) {
+      const s = teamsData.find(x => x._id === memberId); if (!s) return;
+      openForm({
+        title: `<i class="fas fa-user-pen"></i> Edit member`,
+        fields: [{ name: 'roll', label: 'Roll number', value: s.roll }, { name: 'name', label: 'Name', value: s.name }],
+        onSubmit: async v => { await api(cp(`/members/${memberId}`), { method: 'PATCH', body: v }); await fetchData(); showSaveStatus('Member updated'); }
+      });
+    }
+    async function deleteMember(memberId) {
+      const s = teamsData.find(x => x._id === memberId); if (!s) return;
+      const alone = teamsData.filter(x => x.team === s.team).length === 1;
+      if (!confirm(`Remove ${s.name} (${s.roll}) from team ${s.team}?${alone ? '\n\nThey are the last member, so the whole team will disappear.' : ''}`)) return;
+      await mutate(() => api(cp(`/members/${memberId}`), { method: 'DELETE' }), 'Member removed');
+    }
+    async function deleteTeam(teamId) {
+      if (!confirm(`Delete team ${teamId} and all its members? This cannot be undone.`)) return;
+      await mutate(() => api(cp(`/teams/${teamId}`), { method: 'DELETE' }), 'Team deleted');
+    }
+    function addTeam() {
+      const nextNo = Math.max(0, ...teamRows.map(t => t.team)) + 1;
+      const rows = [0, 1, 2, 3].map(i => `<div class="member-row"><input type="text" placeholder="Roll no." data-k="roll"><input type="text" placeholder="Member name" data-k="name"><span></span></div>`).join('');
+      openForm({
+        title: `<i class="fas fa-people-group"></i> Add team`,
+        fields: [{ name: 'team', label: 'Team number', value: nextNo, type: 'number' }, { name: 'guide', label: 'Guide name' }],
+        extraHtml: `<div><div class="section-title" style="margin-top:0">Members <span class="hint">(leave unused rows empty)</span></div><div class="member-rows" id="newMemberRows">${rows}</div></div>`,
+        submitLabel: 'Create team',
+        onSubmit: async (v, form) => {
+          const members = Array.from(form.querySelectorAll('#newMemberRows .member-row')).map(r => ({
+            roll: r.querySelector('[data-k=roll]').value.trim(), name: r.querySelector('[data-k=name]').value.trim()
+          })).filter(m => m.roll || m.name);
+          if (members.some(m => !m.roll || !m.name)) throw new Error('Each member needs both a roll number and a name');
+          await api(cp('/teams'), { method: 'POST', body: { team: Number(v.team), guide: v.guide, members } });
+          await fetchData(); showSaveStatus('Team created');
         }
-        const result = await response.json();
-        if (result.success) {
-          await fetchData();
-          showSaveStatus('Week added successfully');
-        }
-      } catch (error) {
-        console.error('Error adding week:', error);
-        alert(error.message || 'Failed to add week. Please try again.');
-      } finally {
-        isSaving = false;
-      }
+      });
     }
 
-    async function deleteWeekAPI(week) {
-      if (!confirm(`Delete Week ${week} for all teams? This cannot be undone.`)) return;
-      if (isSaving) return;
-      isSaving = true;
-      try {
-        const response = await fetch(`${API_BASE}/weeks/${week}`, {
-          method: 'DELETE'
-        });
-        if (!response.ok) throw new Error('Failed to delete week');
-        const result = await response.json();
-        if (result.success) {
-          if (String(weekFilter) === String(week)) weekFilter = 'all';
-          await fetchData();
-          showSaveStatus('Week deleted successfully');
-        }
-      } catch (error) {
-        console.error('Error deleting week:', error);
-        alert('Failed to delete week. Please try again.');
-      } finally {
-        isSaving = false;
-      }
+    // ---------- admin: users ----------
+    async function openUsersModal() {
+      const body = openModal('<i class="fas fa-users-gear"></i> Users & access', '<p class="hint">Loading…</p>');
+      let users;
+      try { users = await api('/users'); } catch (e) { body.innerHTML = `<p class="form-error">${esc(e.message)}</p>`; return; }
+      const classChecks = (u, prefix) => `<div class="class-checks">${classes.map(c =>
+        `<label><input type="checkbox" data-class="${esc(c.id)}" ${u && u.classIds.includes(c.id) ? 'checked' : ''}> ${esc(classLabel(c))}</label>`).join('')}</div>`;
+      body.innerHTML = `
+        <div class="section-title">Add a user</div>
+        <div class="add-row" id="addUserRow">
+          <label>Email<input type="email" id="newUserEmail" placeholder="23i301@${esc(authConfig.allowedDomain || 'psgtech.ac.in')}" style="min-width:230px"></label>
+          <label>Role<select id="newUserRole"><option value="member">Member (view only)</option><option value="rep">Class rep</option><option value="admin">Admin</option></select></label>
+          <div id="newUserClassesWrap" class="hidden"><div style="font-size:.82rem;font-weight:600;color:#1e3a6b;margin-bottom:.2rem">Rep of</div>${classChecks(null)}</div>
+          <button class="btn" id="addUserBtn"><i class="fas fa-plus"></i> Add</button>
+        </div>
+        <div class="form-error" id="usersError"></div>
+        <div class="section-title">Registered users (${users.length})</div>
+        <div style="overflow-x:auto"><table class="admin-table">
+          <thead><tr><th>Email</th><th>Role</th><th>Rep of</th><th></th></tr></thead>
+          <tbody>${users.map(u => `
+            <tr data-id="${esc(u.id)}">
+              <td>${esc(u.email)}${u.name ? `<div class="hint">${esc(u.name)}</div>` : ''}</td>
+              <td>${u.bootstrap ? '<span class="role-badge admin">Admin (permanent)</span>' : `<select data-role>${['member', 'rep', 'admin'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r === 'rep' ? 'Class rep' : r[0].toUpperCase() + r.slice(1)}</option>`).join('')}</select>`}</td>
+              <td>${u.role === 'rep' && !u.bootstrap ? classChecks(u) : '<span class="hint">—</span>'}</td>
+              <td>${u.bootstrap || u.id === user.id ? '' : '<button class="icon-btn del" data-remove title="Remove user (revokes access)"><i class="fas fa-trash"></i></button>'}</td>
+            </tr>`).join('')}</tbody></table></div>
+        <p class="hint" style="margin-top:.8rem">Removing a user blocks their very next request, even if they are still signed in.</p>`;
+
+      const roleSel = $('newUserRole');
+      roleSel.onchange = () => $('newUserClassesWrap').classList.toggle('hidden', roleSel.value !== 'rep');
+      $('addUserBtn').onclick = async () => {
+        const classIds = Array.from($('newUserClassesWrap').querySelectorAll('input:checked')).map(i => i.dataset.class);
+        try {
+          await api('/users', { method: 'POST', body: { email: $('newUserEmail').value, role: roleSel.value, classIds } });
+          showSaveStatus('User added'); openUsersModal();
+        } catch (e) { $('usersError').textContent = e.message; }
+      };
+      body.querySelector('tbody').addEventListener('change', async e => {
+        const row = e.target.closest('tr'); if (!row) return;
+        const payload = {};
+        if (e.target.matches('[data-role]')) payload.role = e.target.value;
+        else if (e.target.matches('[data-class]')) payload.classIds = Array.from(row.querySelectorAll('[data-class]:checked')).map(i => i.dataset.class);
+        else return;
+        try { await api(`/users/${row.dataset.id}`, { method: 'PATCH', body: payload }); showSaveStatus('Saved'); if (payload.role) openUsersModal(); }
+        catch (err) { $('usersError').textContent = err.message; openUsersModal(); }
+      });
+      body.querySelector('tbody').addEventListener('click', async e => {
+        const btn = e.target.closest('[data-remove]'); if (!btn) return;
+        const row = btn.closest('tr');
+        if (!confirm(`Remove ${row.children[0].textContent.trim()}? They will lose access immediately.`)) return;
+        try { await api(`/users/${row.dataset.id}`, { method: 'DELETE' }); showSaveStatus('User removed'); openUsersModal(); }
+        catch (err) { $('usersError').textContent = err.message; }
+      });
     }
 
-    async function seedData() {
-      if (!confirm('This will add initial data. Continue?')) return;
-      try {
-        const response = await fetch(`${API_BASE}/seed`, {
-          method: 'POST'
-        });
-        const result = await response.json();
-        if (result.success) {
-          alert('Data seeded successfully!');
-          await fetchData();
-        } else {
-          alert('Error: ' + (result.error || 'Unknown error'));
-        }
-      } catch (error) {
-        alert('Failed to seed data: ' + error.message);
-      }
+    // ---------- admin: classes ----------
+    function openClassesModal() {
+      const body = openModal('<i class="fas fa-school"></i> Classes', `
+        <div class="section-title">Add a class</div>
+        <div class="add-row">
+          <label>Name<input type="text" id="newClassName" placeholder="IT G1"></label>
+          <label>Year / batch<input type="text" id="newClassYear" placeholder="2024-28"></label>
+          <button class="btn" id="addClassBtn"><i class="fas fa-plus"></i> Add</button>
+        </div>
+        <div class="form-error" id="classesError"></div>
+        <div class="section-title">Existing classes</div>
+        <table class="admin-table"><tbody>${classes.map(c => `
+          <tr data-id="${esc(c.id)}"><td><b>${esc(c.name)}</b> <span class="hint">${esc(c.year)}</span></td>
+          <td style="text-align:right"><button class="btn secondary small" data-rename><i class="fas fa-pen"></i> Rename</button>
+          <button class="btn danger small" data-delete><i class="fas fa-trash"></i> Delete</button></td></tr>`).join('')}</tbody></table>
+        <p class="hint" style="margin-top:.8rem">Deleting a class permanently deletes all its teams, members and progress.</p>`);
+      const reload = async () => { await loadClasses(); await fetchData(); renderAuth(); openClassesModal(); };
+      $('addClassBtn').onclick = async () => {
+        try { await api('/classes', { method: 'POST', body: { name: $('newClassName').value, year: $('newClassYear').value } }); await reload(); }
+        catch (e) { $('classesError').textContent = e.message; }
+      };
+      body.querySelector('tbody').addEventListener('click', async e => {
+        const row = e.target.closest('tr'); if (!row) return;
+        const c = classes.find(x => x.id === row.dataset.id);
+        try {
+          if (e.target.closest('[data-rename]')) {
+            const name = prompt('Class name', c.name); if (name === null) return;
+            const year = prompt('Year / batch', c.year); if (year === null) return;
+            await api(`/classes/${c.id}`, { method: 'PATCH', body: { name, year } });
+            await reload();
+          } else if (e.target.closest('[data-delete]')) {
+            if (!confirm(`Delete ${classLabel(c)} and ALL its data? This cannot be undone.`)) return;
+            if (prompt(`Type the class name (${c.name}) to confirm`) !== c.name) return;
+            await api(`/classes/${c.id}`, { method: 'DELETE' });
+            await reload();
+          }
+        } catch (err) { $('classesError').textContent = err.message; }
+      });
     }
 
-    function showSaveStatus(message) {
-      const statusDiv = document.createElement('div');
-      statusDiv.className = 'save-status';
-      statusDiv.textContent = message;
-      statusDiv.style.cssText = `
-        position: fixed; bottom: 20px; right: 20px; z-index: 1000;
-        background: #d4edda; color: #1a5a2e; padding: 0.5rem 1.5rem;
-        border-radius: 30px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      `;
-      document.body.appendChild(statusDiv);
-      setTimeout(() => statusDiv.remove(), 3000);
-    }
-
-    // Render function (same as before)
+    // ---------- rendering ----------
     function render() {
       const activeElement = document.activeElement;
       const activeInput = activeElement && activeElement.id;
       const activeSelectionStart = activeElement && activeElement.selectionStart;
       const activeSelectionEnd = activeElement && activeElement.selectionEnd;
-      const thead = document.getElementById('tableHead');
-      const tbody = document.getElementById('tableBody');
+      const thead = $('tableHead');
+      const tbody = $('tableBody');
       const allWeeks = getAllWeeks();
       refreshTeamRows();
+      const editing = canEdit();
+      const cls = currentClass();
+      $('titleClass').textContent = cls ? cls.name : 'PR1';
 
       const weeksToShow = weekFilter === 'all' ? allWeeks : allWeeks.filter(w => String(w) === String(weekFilter));
 
       let headerHtml = `<tr><th>Team</th><th>Guide</th><th>Members</th>`;
       weeksToShow.forEach(w => {
-        headerHtml += `<th><div class="week-th-inner">Week ${w} <i class="fas fa-trash delete-week-icon" data-week="${w}" title="Delete week ${w}"></i></div></th>`;
+        headerHtml += `<th><div class="week-th-inner">Week ${w} ${editing ? `<i class="fas fa-trash delete-week-icon" data-week="${w}" title="Delete week ${w}"></i>` : ''}</div></th>`;
       });
-      headerHtml += `</tr>`;
-      headerHtml += `<tr class="filter-row">`;
-      headerHtml += `<th><input type="text" class="col-filter-input" id="colFilterTeam" placeholder="Team" value="${columnFilters.team}"></th>`;
-      headerHtml += `<th><input type="text" class="col-filter-input" id="colFilterGuide" placeholder="Guide" value="${columnFilters.guide}"></th>`;
-      headerHtml += `<th><input type="text" class="col-filter-input" id="colFilterMembers" placeholder="Member" value="${columnFilters.members}"></th>`;
+      if (editing) headerHtml += `<th class="edit-col">Team</th>`;
+      headerHtml += `</tr><tr class="filter-row">`;
+      headerHtml += `<th><input type="text" class="col-filter-input" id="colFilterTeam" placeholder="Team" value="${esc(columnFilters.team)}"></th>`;
+      headerHtml += `<th><input type="text" class="col-filter-input" id="colFilterGuide" placeholder="Guide" value="${esc(columnFilters.guide)}"></th>`;
+      headerHtml += `<th><input type="text" class="col-filter-input" id="colFilterMembers" placeholder="Member" value="${esc(columnFilters.members)}"></th>`;
       weeksToShow.forEach(() => { headerHtml += `<th></th>`; });
+      if (editing) headerHtml += `<th class="edit-col"></th>`;
       headerHtml += `</tr>`;
       thead.innerHTML = headerHtml;
 
-      const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
+      const searchTerm = $('searchInput').value.toLowerCase().trim();
       let bodyHtml = '';
       let visibleCount = 0;
 
-      teamRows.forEach((team) => {
-        const teamId = team.team;
-        const guide = team.guide;
-        const members = team.members;
-        const weeks = team.weeks;
+      teamRows.forEach(team => {
+        const { team: teamId, guide, members, weeks } = team;
         const memberNames = members.map(m => m.name).join(', ');
         const memberRolls = members.map(m => m.roll).join(', ');
-
         const searchable = `${teamId} ${guide} ${memberNames} ${memberRolls}`.toLowerCase();
         if (searchTerm && !searchable.includes(searchTerm)) return;
         if (columnFilters.team && !String(teamId).toLowerCase().includes(columnFilters.team.toLowerCase())) return;
         if (columnFilters.guide && !String(guide).toLowerCase().includes(columnFilters.guide.toLowerCase())) return;
         if (columnFilters.members && !memberNames.toLowerCase().includes(columnFilters.members.toLowerCase())) return;
 
-        let allSubmitted = true;
-        let anySubmitted = false;
-        weeksToShow.forEach(w => {
-          if (weeks[w] === true) anySubmitted = true;
-          else allSubmitted = false;
-        });
+        let allSubmitted = true, anySubmitted = false;
+        weeksToShow.forEach(w => { if (weeks[w] === true) anySubmitted = true; else allSubmitted = false; });
         if (currentFilter === 'submitted' && !anySubmitted) return;
         if (currentFilter === 'unsubmitted' && allSubmitted) return;
 
         visibleCount++;
         bodyHtml += `<tr>`;
-        bodyHtml += `<td><span class="team-badge">${teamId}</span></td>`;
-        bodyHtml += `<td><span class="mentor-tag">${guide}</span></td>`;
+        bodyHtml += `<td><span class="team-badge">${esc(teamId)}</span></td>`;
+        bodyHtml += `<td><span class="guide-cell"><span class="mentor-tag">${esc(guide)}</span>${editing ? `<button class="icon-btn edit-col" data-action="edit-guide" data-team="${teamId}" title="Edit guide"><i class="fas fa-pen"></i></button>` : ''}</span></td>`;
 
         let memberBadgeSource = members;
         if (weekFilter !== 'all' && currentFilter === 'unsubmitted') {
           const w = Number(weekFilter);
           memberBadgeSource = members.filter(m => {
-            const s = teamsData.find(t => t.team === teamId && t.roll === m.roll);
+            const s = teamsData.find(t => t._id === m.id);
             return s && s.weeks[w] !== true;
           });
           if (memberBadgeSource.length === 0) memberBadgeSource = members;
         }
         const membersCellHtml = memberBadgeSource.map(m =>
-          `<span class="member-badge"><span class="member-badge-roll">${m.roll}</span><span class="member-badge-name">${m.name}</span></span>`
+          `<span class="member-badge"><span class="member-badge-roll">${esc(m.roll)}</span><span class="member-badge-name">${esc(m.name)}</span>${editing ? `<span class="member-actions edit-col"><button class="icon-btn" data-action="edit-member" data-id="${esc(m.id)}" title="Edit member"><i class="fas fa-pen"></i></button><button class="icon-btn del" data-action="delete-member" data-id="${esc(m.id)}" title="Remove member"><i class="fas fa-xmark"></i></button></span>` : ''}</span>`
         ).join('');
-        bodyHtml += `<td class="members-cell"><div class="member-badge-list">${membersCellHtml}</div></td>`;
+        bodyHtml += `<td class="members-cell"><div class="member-badge-list">${membersCellHtml}${editing ? `<button class="btn secondary small add-member-btn edit-col" data-action="add-member" data-team="${teamId}"><i class="fas fa-plus"></i> Member</button>` : ''}</div></td>`;
 
         weeksToShow.forEach(w => {
           const isChecked = weeks[w] === true;
-          const adminClass = isAdmin ? 'admin-able' : '';
-          const clickAttr = isAdmin && !isSaving ? `onclick="toggleTeamWeekAPI(${teamId}, ${w})"` : '';
-          bodyHtml += `<td><div class="week-radio-group">`;
-          bodyHtml += `<span class="week-toggle ${isChecked ? 'submitted-true' : 'submitted-false'} ${adminClass}" ${clickAttr} title="${isAdmin ? 'Click to toggle team' : ''}">`;
-          bodyHtml += `<i class="fas ${isChecked ? 'fa-check-circle' : 'fa-circle-xmark'}"></i>`;
-          bodyHtml += `</span>`;
-          bodyHtml += `</div></td>`;
+          const cls2 = editing ? 'admin-able' : '';
+          bodyHtml += `<td><div class="week-radio-group"><span class="week-toggle ${isChecked ? 'submitted-true' : 'submitted-false'} ${cls2}" ${editing ? `data-action="toggle" data-team="${teamId}" data-week="${w}" title="Click to toggle team"` : ''}>`;
+          bodyHtml += `<i class="fas ${isChecked ? 'fa-check-circle' : 'fa-circle-xmark'}"></i></span></div></td>`;
         });
+        if (editing) {
+          bodyHtml += `<td class="edit-col"><button class="icon-btn" data-action="edit-number" data-team="${teamId}" title="Change team number"><i class="fas fa-hashtag"></i></button><button class="icon-btn del" data-action="delete-team" data-team="${teamId}" title="Delete team"><i class="fas fa-trash"></i></button></td>`;
+        }
         bodyHtml += `</tr>`;
       });
 
+      const cols = 3 + weeksToShow.length + (editing ? 1 : 0);
       if (visibleCount === 0) {
-        bodyHtml = `<tr class="no-results-row"><td colspan="${3 + weeksToShow.length}"><i class="fas fa-circle-info"></i> No matching teams.</td></tr>`;
+        bodyHtml = `<tr class="no-results-row"><td colspan="${cols}"><i class="fas fa-circle-info"></i> ${teamRows.length ? 'No matching teams.' : (currentClassId ? 'No teams in this class yet.' + (editing ? ' Use "Add team" to create one.' : '') : 'No classes yet.')}</td></tr>`;
       }
       tbody.innerHTML = bodyHtml;
 
       document.querySelectorAll('.delete-week-icon').forEach(icon => {
-        icon.addEventListener('click', function() {
-          const w = parseInt(this.dataset.week);
-          deleteWeekAPI(w);
-        });
+        icon.addEventListener('click', function() { deleteWeekAPI(parseInt(this.dataset.week)); });
       });
-
       const colMap = { colFilterTeam: 'team', colFilterGuide: 'guide', colFilterMembers: 'members' };
       Object.keys(colMap).forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.addEventListener('input', function() {
-            columnFilters[colMap[id]] = this.value;
-            render();
-          });
-        }
+        const el = $(id);
+        if (el) el.addEventListener('input', function() { columnFilters[colMap[id]] = this.value; render(); });
       });
 
       updateSummary(allWeeks);
       updateWeekSummaryTable(allWeeks);
-      updateAdminBadge();
       updateDeleteWeekSelect(allWeeks);
       updateWeekFilterSelect(allWeeks);
+      updateAccessLine();
 
       if (activeInput) {
-        const restoredInput = document.getElementById(activeInput);
-        if (restoredInput) {
-          restoredInput.focus();
-          if (typeof activeSelectionStart === 'number') {
-            restoredInput.setSelectionRange(activeSelectionStart, activeSelectionEnd);
+        const restored = $(activeInput);
+        if (restored) {
+          restored.focus();
+          if (typeof activeSelectionStart === 'number' && restored.setSelectionRange) {
+            try { restored.setSelectionRange(activeSelectionStart, activeSelectionEnd); } catch (e) {}
           }
         }
       }
     }
 
-    // Expose toggleTeamWeekAPI globally
-    window.toggleTeamWeekAPI = toggleTeamWeekAPI;
+    async function addWeekAPI(week) {
+      await mutate(() => api(cp('/weeks/add'), { method: 'POST', body: { week } }), 'Week added successfully');
+    }
+    async function deleteWeekAPI(week) {
+      if (!confirm(`Delete Week ${week} for all teams in this class? This cannot be undone.`)) return;
+      if (String(weekFilter) === String(week)) weekFilter = 'all';
+      await mutate(() => api(cp(`/weeks/${week}`), { method: 'DELETE' }), 'Week deleted successfully');
+    }
+    async function seedData() {
+      if (!confirm(`Add the initial roster to ${classLabel(currentClass())}? Existing records are kept.`)) return;
+      await mutate(async () => { const r = await api(cp('/seed'), { method: 'POST' }); showSaveStatus(r.message); });
+    }
 
-    // Other helper functions (updateSummary, updateWeekSummaryTable, etc.)
     function updateWeekSummaryTable(allWeeks) {
-      const tbody = document.getElementById('weekSummaryBody');
-      const subtitle = document.getElementById('weekSummarySubtitle');
+      const tbody = $('weekSummaryBody');
+      const subtitle = $('weekSummarySubtitle');
       if (!tbody) return;
       const teamsMap = {};
       teamRows.forEach(t => { teamsMap[t.team] = t; });
-      const teamIds = Object.keys(teamsMap).map(Number).sort((a,b)=>a-b);
+      const teamIds = Object.keys(teamsMap).map(Number).sort((a, b) => a - b);
       const totalTeams = teamIds.length;
       if (subtitle) subtitle.textContent = totalTeams ? `— ${totalTeams} teams tracked` : '';
       if (allWeeks.length === 0 || totalTeams === 0) {
         tbody.innerHTML = `<tr class="no-results-row"><td colspan="4"><i class="fas fa-circle-info"></i> No weeks yet.</td></tr>`;
         return;
       }
-      let totalFullTeamWeeks = 0, totalPendingTeamWeeks = 0;
-      let html = '';
+      let totalFull = 0, totalPending = 0, html = '';
       allWeeks.forEach(w => {
         let fullCount = 0;
         const pendingTeams = [];
         teamIds.forEach(tid => {
           const team = teamsMap[tid];
-          const isSubmitted = team.weeks[w] === true;
-          if (isSubmitted) fullCount++;
+          if (team.weeks[w] === true) fullCount++;
           else pendingTeams.push({ id: tid, names: team.members.map(m => m.name) });
         });
         const pendingCount = totalTeams - fullCount;
-        totalFullTeamWeeks += fullCount;
-        totalPendingTeamWeeks += pendingCount;
-        const pct = totalTeams ? Math.round((fullCount / totalTeams) * 100) : 0;
+        totalFull += fullCount; totalPending += pendingCount;
+        const pct = Math.round((fullCount / totalTeams) * 100);
         const barColor = pct === 100 ? '#2ecc71' : pct === 0 ? '#e05a5a' : '#f4a83c';
-        let teamsHtml;
-        if (pendingTeams.length === 0) {
-          teamsHtml = `<span class="text-muted"><i class="fas fa-check-circle" style="color:#1f8b4c;"></i> All teams submitted</span>`;
-        } else {
-          teamsHtml = pendingTeams.map(t =>
-            `<span class="team-badge" title="Missing: ${t.names.join(', ')}" style="margin:2px; background:#f8d7da; color:#8f2f3b; cursor:help;">Team ${t.id}</span>`
-          ).join(' ');
-        }
+        const teamsHtml = pendingTeams.length === 0
+          ? `<span class="text-muted"><i class="fas fa-check-circle" style="color:#1f8b4c;"></i> All teams submitted</span>`
+          : pendingTeams.map(t => `<span class="team-badge" title="Missing: ${esc(t.names.join(', '))}" style="margin:2px; background:#f8d7da; color:#8f2f3b; cursor:help;">Team ${t.id}</span>`).join(' ');
         html += `<tr><td style="text-align:left; padding-left:1rem; font-weight:600;">Week ${w}</td>`;
         html += `<td><div style="display:flex; flex-direction:column; align-items:center; gap:5px;"><span class="chip-green" style="padding:0.15rem 0.9rem;">${fullCount} / ${totalTeams}</span><div style="width:74px; height:5px; background:#eef2f8; border-radius:10px; overflow:hidden;"><div style="width:${pct}%; height:100%; background:${barColor}; transition: width 0.2s;"></div></div></div></td>`;
         html += `<td><span class="chip-red" style="padding:0.15rem 0.9rem;">${pendingCount}</span></td>`;
@@ -527,185 +801,145 @@
       });
       html += `<tr style="border-top: 2px solid #d4e0f0; font-weight:700;">`;
       html += `<td style="text-align:left; padding-left:1rem;">Total <span class="text-muted" style="font-weight:500; font-size:0.72rem;">(team-weeks)</span></td>`;
-      html += `<td><span class="chip-green" style="padding:0.15rem 0.9rem;">${totalFullTeamWeeks}</span></td>`;
-      html += `<td><span class="chip-red" style="padding:0.15rem 0.9rem;">${totalPendingTeamWeeks}</span></td>`;
+      html += `<td><span class="chip-green" style="padding:0.15rem 0.9rem;">${totalFull}</span></td>`;
+      html += `<td><span class="chip-red" style="padding:0.15rem 0.9rem;">${totalPending}</span></td>`;
       html += `<td class="text-muted" style="text-align:left; font-weight:500; font-size:0.78rem;">Out of ${totalTeams} teams × ${allWeeks.length} weeks = ${totalTeams * allWeeks.length} team-weeks</td></tr>`;
       tbody.innerHTML = html;
     }
 
     function updateSummary(allWeeks) {
-      const submittedCountSpan = document.getElementById('submittedCount');
-      const missingCountSpan = document.getElementById('missingCount');
-      const missingListDiv = document.getElementById('missingTeamsList');
       const weeksForSummary = weekFilter === 'all' ? allWeeks : allWeeks.filter(w => String(w) === String(weekFilter));
       let totalSubmissions = 0;
-      let pendingDetails = [];
+      const pendingDetails = [];
       weeksForSummary.forEach(week => {
         let submitted = 0;
-        let missingTeamIds = new Set();
-        teamRows.forEach(t => {
-          if (t.weeks[week] === true) submitted++;
-          else missingTeamIds.add(t.team);
-        });
+        const missing = new Set();
+        teamRows.forEach(t => { if (t.weeks[week] === true) submitted++; else missing.add(t.team); });
         totalSubmissions += submitted;
-        if (missingTeamIds.size > 0) {
-          pendingDetails.push(`W${week}: team(s) ${Array.from(missingTeamIds).sort((a,b)=>a-b).join(', ')}`);
-        }
+        if (missing.size > 0) pendingDetails.push(`W${week}: team(s) ${Array.from(missing).sort((a, b) => a - b).join(', ')}`);
       });
       const totalPossible = teamRows.length * weeksForSummary.length;
-      submittedCountSpan.textContent = totalSubmissions;
-      missingCountSpan.textContent = totalPossible - totalSubmissions;
-      if (pendingDetails.length === 0) {
-        missingListDiv.innerHTML = `<i class="fas fa-check-circle" style="color:#1f8b4c;"></i> All teams submitted for all weeks`;
-      } else {
-        missingListDiv.innerHTML = `<i class="fas fa-clipboard-list"></i> ${pendingDetails.join('; ')}`;
-      }
-    }
-
-    function updateAdminBadge() {
-      const badge = document.getElementById('adminBadge');
-      if (isAdmin) { badge.textContent = 'admin ✦'; badge.style.background = '#1f6f3b'; }
-      else { badge.textContent = 'view only'; badge.style.background = '#1e3a6b'; }
+      $('submittedCount').textContent = totalSubmissions;
+      $('missingCount').textContent = totalPossible - totalSubmissions;
+      $('missingTeamsList').innerHTML = pendingDetails.length === 0
+        ? `<i class="fas fa-check-circle" style="color:#1f8b4c;"></i> All teams submitted for all weeks`
+        : `<i class="fas fa-clipboard-list"></i> ${esc(pendingDetails.join('; '))}`;
     }
 
     function updateDeleteWeekSelect(allWeeks) {
-      const select = document.getElementById('deleteWeekSelect');
-      const prevValue = select.value;
+      const select = $('deleteWeekSelect');
+      const prev = select.value;
       select.innerHTML = allWeeks.map(w => `<option value="${w}">Week ${w}</option>`).join('');
-      if (allWeeks.includes(Number(prevValue))) select.value = prevValue;
+      if (allWeeks.includes(Number(prev))) select.value = prev;
     }
 
     function updateWeekFilterSelect(allWeeks) {
-      const select = document.getElementById('weekFilterSelect');
-      if (!select) return;
-      const prevValue = select.value || 'all';
-      let html = `<option value="all">All weeks</option>`;
-      html += allWeeks.map(w => `<option value="${w}">Week ${w}</option>`).join('');
-      select.innerHTML = html;
-      if (prevValue === 'all' || allWeeks.map(String).includes(prevValue)) {
-        select.value = prevValue;
-      } else {
-        select.value = 'all';
-        weekFilter = 'all';
-      }
+      const select = $('weekFilterSelect');
+      const prev = select.value || 'all';
+      select.innerHTML = `<option value="all">All weeks</option>` + allWeeks.map(w => `<option value="${w}">Week ${w}</option>`).join('');
+      if (prev === 'all' || allWeeks.map(String).includes(prev)) select.value = prev;
+      else { select.value = 'all'; weekFilter = 'all'; }
     }
 
     function buildTeamSummaryHtml() {
       const allWeeks = getAllWeeks();
-      if (teamRows.length === 0 || allWeeks.length === 0) {
-        return `<p class="text-muted">No data available.</p>`;
-      }
+      if (teamRows.length === 0 || allWeeks.length === 0) return `<p class="text-muted">No data available.</p>`;
       let html = '';
       teamRows.forEach(team => {
-        html += `<div class="team-summary-card">`;
-        html += `<div class="team-summary-header"><span class="team-badge">Team ${team.team}</span> <span class="mentor-tag">${team.guide}</span></div>`;
-        html += `<div class="team-summary-weeks">`;
+        html += `<div class="team-summary-card"><div class="team-summary-header"><span class="team-badge">Team ${esc(team.team)}</span> <span class="mentor-tag">${esc(team.guide)}</span></div><div class="team-summary-weeks">`;
         allWeeks.forEach(w => {
           const submitted = team.weeks[w] === true;
-          let cls, icon, title;
-          if (submitted) {
-            cls = 'summary-full'; icon = 'fa-check-circle';
-            title = `Week ${w}: all members submitted`;
-          } else {
-            cls = 'summary-none'; icon = 'fa-circle-xmark';
-            const names = team.members.filter(m => {
-              const s = teamsData.find(t => t.team === team.team && t.name === m.name);
-              return s && s.weeks[w] !== true;
-            }).map(m => m.name);
+          let title;
+          if (submitted) title = `Week ${w}: all members submitted`;
+          else {
+            const names = team.members.filter(m => { const s = teamsData.find(t => t._id === m.id); return s && s.weeks[w] !== true; }).map(m => m.name);
             title = `Week ${w}: pending — ${names.join(', ')}`;
           }
-          html += `<span class="summary-week-chip ${cls}" title="${title}"><i class="fas ${icon}"></i> W${w}</span>`;
+          html += `<span class="summary-week-chip ${submitted ? 'summary-full' : 'summary-none'}" title="${esc(title)}"><i class="fas ${submitted ? 'fa-check-circle' : 'fa-circle-xmark'}"></i> W${w}</span>`;
         });
         html += `</div></div>`;
       });
       return html;
     }
-
-    function openTeamSummary() {
-      document.getElementById('summaryModalBody').innerHTML = buildTeamSummaryHtml();
-      document.getElementById('summaryModalOverlay').classList.add('open');
-    }
-
-    function closeTeamSummary() {
-      document.getElementById('summaryModalOverlay').classList.remove('open');
-    }
+    function openTeamSummary() { $('summaryModalBody').innerHTML = buildTeamSummaryHtml(); $('summaryModalOverlay').classList.add('open'); }
+    function closeTeamSummary() { $('summaryModalOverlay').classList.remove('open'); }
 
     function setFilter(filter) {
       currentFilter = filter;
       document.querySelectorAll('.filter-buttons button').forEach(b => b.classList.remove('active'));
-      if (filter === 'all') document.getElementById('filterAll').classList.add('active');
-      else if (filter === 'submitted') document.getElementById('filterSubmitted').classList.add('active');
-      else if (filter === 'unsubmitted') document.getElementById('filterUnsubmitted').classList.add('active');
+      if (filter === 'all') $('filterAll').classList.add('active');
+      else if (filter === 'submitted') $('filterSubmitted').classList.add('active');
+      else if (filter === 'unsubmitted') $('filterUnsubmitted').classList.add('active');
       render();
     }
-
-    function showUnsubmittedDetail() {
-      setFilter('unsubmitted');
-      document.querySelector('.table-wrapper').scrollIntoView({ behavior: 'smooth' });
-    }
-
+    function showUnsubmittedDetail() { setFilter('unsubmitted'); document.querySelector('.table-wrapper').scrollIntoView({ behavior: 'smooth' }); }
     function exportFilteredPdf() {
       const statusLabel = currentFilter === 'all' ? 'All statuses' : currentFilter === 'submitted' ? 'Submitted' : 'Unsubmitted';
       const weekLabel = weekFilter === 'all' ? 'All weeks' : `Week ${weekFilter}`;
-      document.title = `Project progress - ${statusLabel} - ${weekLabel}`;
+      const c = currentClass();
+      document.title = `Project progress - ${c ? c.name + ' - ' : ''}${statusLabel} - ${weekLabel}`;
       window.print();
     }
 
-    // Initialize
+    // ---------- init ----------
     window.addEventListener('DOMContentLoaded', async function() {
+      try { authConfig = await api('/auth/config'); } catch (e) {}
+      if (token) {
+        try { user = (await api('/auth/me', { silent: true })).user; } catch (e) { user = null; }
+      }
+      renderAuth();
+      try { await loadClasses(); } catch (e) { alert('Failed to load classes: ' + e.message); }
       await fetchData();
 
-      document.getElementById('adminCheckbox').addEventListener('change', function() {
-        isAdmin = this.checked;
-        render();
-      });
+      $('classSelect').addEventListener('change', function() { switchClass(this.value); });
 
-      let searchRenderTimer;
-      document.getElementById('searchInput').addEventListener('input', function() {
-        clearTimeout(searchRenderTimer);
-        searchRenderTimer = setTimeout(render, 100);
-      });
+      let searchTimer;
+      $('searchInput').addEventListener('input', function() { clearTimeout(searchTimer); searchTimer = setTimeout(render, 100); });
+      $('filterAll').addEventListener('click', () => setFilter('all'));
+      $('filterSubmitted').addEventListener('click', () => setFilter('submitted'));
+      $('filterUnsubmitted').addEventListener('click', () => setFilter('unsubmitted'));
+      $('showUnsubmittedDetail').addEventListener('click', showUnsubmittedDetail);
+      $('exportPdfBtn').addEventListener('click', exportFilteredPdf);
+      $('weekFilterSelect').addEventListener('change', function() { weekFilter = this.value; render(); });
 
-      document.getElementById('filterAll').addEventListener('click', () => setFilter('all'));
-      document.getElementById('filterSubmitted').addEventListener('click', () => setFilter('submitted'));
-      document.getElementById('filterUnsubmitted').addEventListener('click', () => setFilter('unsubmitted'));
-      document.getElementById('showUnsubmittedDetail').addEventListener('click', showUnsubmittedDetail);
-      document.getElementById('exportPdfBtn').addEventListener('click', exportFilteredPdf);
-
-      document.getElementById('weekFilterSelect').addEventListener('change', function() {
-        weekFilter = this.value;
-        render();
-      });
-
-      document.getElementById('addWeekBtn').addEventListener('click', function() {
-        const input = document.getElementById('weekInput');
-        let val = parseInt(input.value);
+      $('addWeekBtn').addEventListener('click', function() {
+        const input = $('weekInput');
+        const val = parseInt(input.value);
         if (isNaN(val) || val < 1) { alert('Enter a valid week number (≥1)'); return; }
-        if (weekNumbers.includes(val)) { alert(`Week ${val} already exists.`); return; }
+        if (getAllWeeks().includes(val)) { alert(`Week ${val} already exists.`); return; }
         addWeekAPI(val);
-        input.value = val + 1;
       });
-
-      document.getElementById('weekInput').addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') document.getElementById('addWeekBtn').click();
-      });
-
-      document.getElementById('deleteWeekBtn').addEventListener('click', function() {
-        const select = document.getElementById('deleteWeekSelect');
+      $('weekInput').addEventListener('keypress', e => { if (e.key === 'Enter') $('addWeekBtn').click(); });
+      $('deleteWeekBtn').addEventListener('click', function() {
+        const select = $('deleteWeekSelect');
         if (!select.value) { alert('No week available to delete.'); return; }
         deleteWeekAPI(parseInt(select.value));
       });
 
-      document.getElementById('teamSummaryBtn').addEventListener('click', openTeamSummary);
-      document.getElementById('closeSummaryModal').addEventListener('click', closeTeamSummary);
-      document.getElementById('summaryModalOverlay').addEventListener('click', function(e) {
-        if (e.target === this) closeTeamSummary();
-      });
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') closeTeamSummary();
+      $('addTeamBtn').addEventListener('click', addTeam);
+      $('seedDataBtn').addEventListener('click', seedData);
+
+      // one delegated handler for all row actions
+      $('tableBody').addEventListener('click', function(e) {
+        const el = e.target.closest('[data-action]'); if (!el || !canEdit()) return;
+        const team = Number(el.dataset.team);
+        switch (el.dataset.action) {
+          case 'toggle': toggleTeamWeekAPI(team, Number(el.dataset.week)); break;
+          case 'edit-guide': editGuide(team); break;
+          case 'edit-number': editTeamNumber(team); break;
+          case 'delete-team': deleteTeam(team); break;
+          case 'add-member': addMember(team); break;
+          case 'edit-member': editMember(el.dataset.id); break;
+          case 'delete-member': deleteMember(el.dataset.id); break;
+        }
       });
 
-      document.getElementById('seedDataBtn').addEventListener('click', seedData);
+      $('teamSummaryBtn').addEventListener('click', openTeamSummary);
+      $('closeSummaryModal').addEventListener('click', closeTeamSummary);
+      $('summaryModalOverlay').addEventListener('click', function(e) { if (e.target === this) closeTeamSummary(); });
+      $('modalClose').addEventListener('click', closeModal);
+      $('modalOverlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTeamSummary(); closeModal(); } });
 
       render();
     });
