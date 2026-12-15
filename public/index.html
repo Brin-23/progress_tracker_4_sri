@@ -127,15 +127,25 @@
     .add-row label { display: grid; gap: .2rem; font-size: .82rem; font-weight: 600; color: #1e3a6b; }
     .add-row input, .add-row select { padding: .4rem .7rem; border: 1px solid #bcc9db; border-radius: 12px; font-size: .95rem; }
     .hint { color: #5d7396; font-size: .85rem; }
+    .home-title { font-size: 1.4rem; font-weight: 700; color: #0b2b4a; margin: 1.5rem 0 .3rem; }
+    .class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .class-card { text-align: left; background: rgba(255,255,255,.8); border: 1px solid rgba(255,255,255,.7); border-radius: 22px; padding: 1.4rem 1.5rem; box-shadow: 0 10px 30px -14px rgba(20,50,90,.2); display: grid; gap: .4rem; color: #0b2b4a; transition: transform .12s, box-shadow .12s; }
+    .class-card:hover { transform: translateY(-2px); box-shadow: 0 14px 34px -12px rgba(37,99,235,.3); }
+    .class-card .cc-name { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: .6rem; }
+    .class-card .cc-name i { color: #2563eb; }
+    .class-card .cc-year { color: #5d7396; font-weight: 600; }
+    .class-card .cc-go { color: #2563eb; font-weight: 600; font-size: .92rem; margin-top: .4rem; }
+    .btn.home { background: rgba(255,255,255,.72); color: #1e3a6b; border: 1px solid rgba(255,255,255,.6); }
     @media print { .edit-only, .edit-col, .auth-area, .class-picker, .top-right .btn { display: none !important; } }
   </style>
 </head>
 <body>
 <div class="container">
   <div class="header-bar">
-    <h1><i class="fas fa-people-group"></i> Project progress · <span id="titleClass">PR1</span></h1>
+    <h1><i class="fas fa-people-group"></i> Project progress · PR1<span id="titleClass"></span></h1>
     <div class="top-right">
-      <div class="class-picker">
+      <button class="btn home hidden" id="homeBtn"><i class="fas fa-house"></i> Home</button>
+      <div class="class-picker hidden" id="classPicker">
         <label for="classSelect"><i class="fas fa-school"></i> Class</label>
         <select id="classSelect"></select>
       </div>
@@ -144,6 +154,9 @@
   </div>
   <div class="toolbar-extra" id="accessLine"></div>
 
+  <div id="homeView" class="hidden"></div>
+
+  <div id="trackerView" class="hidden">
   <div class="filter-bar">
     <div class="search-box">
       <i class="fas fa-search"></i>
@@ -212,6 +225,7 @@
     <div class="status-chip"><i class="fas fa-circle-xmark" style="color:#b33c3c;"></i> <span class="chip-red">Missing</span> <span id="missingCount">0</span></div>
     <div id="missingTeamsList" class="missing-list"><i class="fas fa-clipboard-list"></i> Pending: —</div>
   </div>
+  </div><!-- /trackerView -->
 </div>
 
 <!-- team-wise summary modal -->
@@ -367,7 +381,8 @@
       const el = $('accessLine');
       const cls = currentClass();
       let html = '';
-      if (!user) html = `<span class="hint"><i class="fas fa-eye"></i> View only. Class reps and admins can sign in to edit.</span>`;
+      if (user && !cls && !user.mustChangePassword) html = '';
+      else if (!user) html = `<span class="hint"><i class="fas fa-eye"></i> View only. Class reps and admins can sign in to edit.</span>`;
       else if (user.mustChangePassword) html = `<span class="login-error"><i class="fas fa-triangle-exclamation"></i> Set your own password to start editing.</span>`;
       else if (canEdit()) html = `<span class="admin-badge" style="background:#1f6f3b"><i class="fas fa-pen"></i> You can edit ${esc(cls ? cls.name : 'this class')}</span>`;
       else html = `<span class="hint"><i class="fas fa-eye"></i> You're signed in, but you're not a representative of ${esc(cls ? cls.name : 'this class')}, so it is view only.</span>`;
@@ -398,16 +413,34 @@
     }
     function refreshTeamRows() { teamRows = groupByTeam(teamsData); }
 
-    async function loadClasses() {
+    // initial=true: honour a shared link like #class=<id>; otherwise stay on the home page.
+    async function loadClasses(initial) {
       classes = await api('/classes');
       const sel = $('classSelect');
-      sel.innerHTML = classes.map(c => `<option value="${esc(c.id)}">${esc(classLabel(c))}</option>`).join('');
-      let saved = null;
-      try { saved = localStorage.getItem('pt_class'); } catch (e) {}
-      const fromHash = decodeURIComponent((location.hash || '').replace(/^#class=/, ''));
-      const pick = [fromHash, saved].find(id => id && classes.some(c => c.id === id)) || (classes[0] && classes[0].id) || null;
-      currentClassId = pick;
-      if (pick) sel.value = pick;
+      sel.innerHTML = `<option value="">All classes (home)</option>` + classes.map(c => `<option value="${esc(c.id)}">${esc(classLabel(c))}</option>`).join('');
+      if (initial) {
+        const fromHash = decodeURIComponent((location.hash || '').replace(/^#class=/, ''));
+        currentClassId = classes.some(c => c.id === fromHash) ? fromHash : null;
+      } else if (!classes.some(c => c.id === currentClassId)) {
+        currentClassId = null;
+      }
+      sel.value = currentClassId || '';
+    }
+
+    function renderHome() {
+      const box = $('homeView');
+      const cards = classes.map(c => {
+        const mine = !!user && !user.mustChangePassword && (user.role === 'admin' || (user.role === 'rep' && user.classIds.includes(c.id)));
+        return `<button class="class-card" data-class="${esc(c.id)}">
+          <span class="cc-name"><i class="fas fa-people-group"></i> ${esc(c.name)}</span>
+          <span class="cc-year">${esc(c.year ? 'Batch ' + c.year : '')}</span>
+          <span class="cc-go">${mine ? '<i class="fas fa-pen"></i> You can edit · ' : ''}Open tracker <i class="fas fa-arrow-right"></i></span>
+        </button>`;
+      }).join('');
+      box.innerHTML = `<div class="home-title">Choose a class</div>
+        <div class="hint">Pick your class to see its project progress.</div>
+        <div class="class-grid">${cards || '<p class="hint">No classes yet.' + (isAdmin() ? ' Use the Classes button to add one.' : ' An admin needs to add one.') + '</p>'}</div>`;
+      box.querySelectorAll('.class-card').forEach(b => b.onclick = () => switchClass(b.dataset.class));
     }
 
     async function fetchData() {
@@ -429,10 +462,12 @@
     }
 
     async function switchClass(id) {
-      currentClassId = id;
-      try { localStorage.setItem('pt_class', id); } catch (e) {}
-      history.replaceState(null, '', '#class=' + encodeURIComponent(id));
+      currentClassId = id || null;
+      $('classSelect').value = currentClassId || '';
+      history.replaceState(null, '', currentClassId ? '#class=' + encodeURIComponent(currentClassId) : location.pathname);
       weekFilter = 'all';
+      teamsData = []; weekNumbers = [];
+      window.scrollTo(0, 0);
       await fetchData();
       updateAccessLine();
     }
@@ -598,7 +633,7 @@
             <tr data-id="${esc(u.id)}">
               <td>${esc(u.email)}<div class="hint">${u.mustChangePassword ? 'temporary password not changed yet' : (u.lastLogin ? 'last login ' + esc(u.lastLogin.slice(0, 10)) : '')}</div></td>
               <td><select data-role ${self ? 'disabled' : ''}><option value="rep" ${u.role === 'rep' ? 'selected' : ''}>Class rep</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select></td>
-              <td>${u.role === 'rep' ? classChecks(u) : '<span class="hint">all classes</span>'}</td>
+              <td>${u.role === 'rep' ? classChecks(u) + (u.classIds.length ? '' : '<div class="login-error">No class selected: this rep cannot edit anything</div>') : '<span class="hint">all classes</span>'}</td>
               <td>${u.role === 'rep' ? `<input type="date" data-expiry value="${esc((u.expiresAt || '').slice(0, 10))}">` : '<span class="hint">never</span>'}</td>
               <td style="white-space:nowrap"><button class="icon-btn" data-reset title="Reset password (generates a new temporary one)"><i class="fas fa-key"></i></button>${self ? '' : '<button class="icon-btn del" data-remove title="Remove user (revokes access)"><i class="fas fa-trash"></i></button>'}</td>
             </tr>`; }).join('')}</tbody></table></div>
@@ -609,6 +644,7 @@
       roleSel.onchange = toggleRep; toggleRep();
       $('addUserBtn').onclick = async () => {
         const classIds = Array.from($('newUserClassesWrap').querySelectorAll('input:checked')).map(i => i.dataset.class);
+        if (roleSel.value === 'rep' && classIds.length === 0) { $('usersError').textContent = 'Tick at least one class for this rep.'; return; }
         try {
           const r = await api('/users', { method: 'POST', body: { email: $('newUserEmail').value, role: roleSel.value, classIds, expiresAt: $('newUserExpiry').value || undefined } });
           openUsersModal({ email: r.user.email, tempPassword: r.tempPassword });
@@ -693,7 +729,12 @@
       refreshTeamRows();
       const editing = canEdit();
       const cls = currentClass();
-      $('titleClass').textContent = cls ? cls.name : 'PR1';
+      $('titleClass').textContent = cls ? ' · ' + cls.name : '';
+      $('homeView').classList.toggle('hidden', !!currentClassId);
+      $('trackerView').classList.toggle('hidden', !currentClassId);
+      $('homeBtn').classList.toggle('hidden', !currentClassId);
+      $('classPicker').classList.toggle('hidden', !currentClassId);
+      if (!currentClassId) { renderHome(); updateAccessLine(); return; }
 
       const weeksToShow = weekFilter === 'all' ? allWeeks : allWeeks.filter(w => String(w) === String(weekFilter));
 
@@ -930,10 +971,11 @@
       }
       renderAuth();
       if (authConfig.needsSetup && !user) openSetupModal();
-      try { await loadClasses(); } catch (e) { alert('Failed to load classes: ' + e.message); }
+      try { await loadClasses(true); } catch (e) { alert('Failed to load classes: ' + e.message); }
       await fetchData();
 
       $('classSelect').addEventListener('change', function() { switchClass(this.value); });
+      $('homeBtn').addEventListener('click', () => switchClass(''));
 
       let searchTimer;
       $('searchInput').addEventListener('input', function() { clearTimeout(searchTimer); searchTimer = setTimeout(render, 100); });
