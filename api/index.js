@@ -498,7 +498,7 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
-  // Local dev: also serve the frontend so Google sign-in has a proper http://localhost origin.
+  // Local dev: also serve the frontend so the page and API share one origin.
   app.use(express.static(path.join(__dirname, '..', 'public')));
   const PORT = process.env.PORT || 3001;
   app.listen(PORT, () => {
