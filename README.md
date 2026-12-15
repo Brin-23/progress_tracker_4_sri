@@ -12,6 +12,10 @@ A full-stack project tracking dashboard for team submissions and weekly progress
 - Export to PDF
 - MongoDB-backed persistence using Express + Mongoose
 - Vercel deployment ready
+- Email + password login for admins and class reps only, accounts created by the admin; reps' accounts expire automatically
+- Roles: **admin** (everything) and **class rep** (edit only their own classes); viewing is public
+- Multiple classes (e.g. IT G1 / IT G2), each with its own teams, guides, members and weeks
+- Class reps / admins can edit guides, add / edit / remove members and teams
 
 ## Tech Stack
 
@@ -25,9 +29,12 @@ A full-stack project tracking dashboard for team submissions and weekly progress
 ```text
 progress-report/
 ├── api/
-│   └── index.js
+│   ├── index.js
+│   └── seedData.js
 ├── models/
-│   └── Student.js
+│   ├── Class.js
+│   ├── Student.js
+│   └── User.js
 ├── public/
 │   └── index.html
 ├── app.html
@@ -66,22 +73,47 @@ MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/project-tracker
 npm start
 ```
 
-The API will run on:
+The app (frontend + API) runs on `http://localhost:3001` and the health check on `http://localhost:3001/api/health`.
 
-```text
-http://localhost:3001/api/health
-```
+## Access model
+
+- Anyone can **view** a class's tracker, no login needed.
+- Only **admins** and **class reps** have accounts (email + password stored hashed in MongoDB).
+- **Admin**: add / remove users, nominate reps per class, set expiry, reset passwords, create / rename / delete classes, seed data. Never expires.
+- **Class rep**: toggle submissions, add / delete weeks, edit guide, add / edit / remove teams and members, only for the classes they were nominated for. Accounts **expire automatically** (default 1 year, editable) and are then deleted.
+- Every request re-checks the users list, so removing or expiring a user cuts access at once.
+
+### Accounts, step by step
+
+1. **First run:** open the deployed site; it asks you to create the first admin account (only possible while there are no users).
+2. Admin > **Users** > add the rep's `@psgtech.ac.in` email, choose their class(es). The app shows a 6-character temporary password **once**; send it to the rep.
+3. The rep signs in with it and must choose their own password.
+4. Forgot password? Admin presses the key icon next to the user to issue a new temporary one.
+5. After 5 wrong passwords an account is locked for 15 minutes.
+
+### Handover when you graduate
+
+Promote the next admin in **Users** (role = Admin), then remove your own account. No code or environment changes are needed.
+
+## Multiple classes
+
+On first start the API creates **IT G1** and **IT G2** and attaches any existing students (from before multi-class support) to the first one. Admins can rename classes or add new ones (for example next year's batch) from the **Classes** button.
 
 ## API Endpoints
 
-- `GET /api/health` – health check
-- `GET /api/data` – fetch all student/team data and weeks
-- `GET /api/teams` – fetch raw team records
-- `GET /api/weeks` – fetch tracked week numbers
-- `POST /api/teams/toggle` – toggle a team’s submission status for a week
-- `POST /api/weeks/add` – add a new week to all students
-- `DELETE /api/weeks/:week` – delete a week from all students
-- `POST /api/seed` – seed the complete roster data into MongoDB
+Public: `GET /api/health`, `GET /api/classes`, `GET /api/classes/:classId/data`, `GET /api/auth/status`
+
+Auth: `POST /api/auth/setup` (first run only), `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/password`
+
+Class rep or admin (for `:classId`):
+- `POST /api/classes/:classId/teams/toggle`
+- `POST /api/classes/:classId/weeks/add`, `DELETE /api/classes/:classId/weeks/:week`
+- `POST /api/classes/:classId/teams`, `PATCH|DELETE /api/classes/:classId/teams/:team`
+- `POST /api/classes/:classId/teams/:team/members`, `PATCH|DELETE /api/classes/:classId/members/:id`
+
+Admin only:
+- `POST /api/classes`, `PATCH|DELETE /api/classes/:classId`, `POST /api/classes/:classId/seed`
+- `GET|POST /api/users`, `PATCH|DELETE /api/users/:id`, `POST /api/users/:id/reset`
 
 ## Vercel Deployment
 
@@ -89,8 +121,7 @@ http://localhost:3001/api/health
 2. Add environment variable in Vercel:
 
 ```text
-Name: MONGODB_URI
-Value: mongodb+srv://username:password@cluster.mongodb.net/project-tracker
+MONGODB_URI, JWT_SECRET (optional: ALLOWED_EMAIL_DOMAIN)
 ```
 
 3. Deploy the project.
